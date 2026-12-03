@@ -511,6 +511,7 @@ EPW = json.loads((Path(__file__).parent / "episodes_w.json").read_text())["rows"
 ADJ_W, ADJ_K, ADJ_LAM, ADJ_SIG, ADJ_KC, ADJ_Z = (.5, .5, 3., 1., 3.), 40, 2.0, .08, 300, (-1.22, 0.0, 1.22)
 ADJ_INFO = {}  # 종목별 근거(이름 누르면 뜸)
 ADJ_RNG = {}  # 종목별 범위(이름 누르면 뜸): (가격 25%, 가격 75%, 날짜 25%, 날짜 75%, 이미 바닥일 확률)
+ADJ_RESET = {"005930.KS": "1203", "000660.KS": "1203"}  # 2026-12-03 요청: 즐겨찾기 삼전·하닉은 기다리지 말고 지금 계산값으로 바로
 ADJ_LOW = {}  # 종목별 (고점 후 최저 종가, 그 시각) — 엔진이 값을 낸 종목만
 _EPW_C = {}
 
@@ -905,8 +906,13 @@ def minsky_html() -> str:
 
     def steady(sym, ap, ad):
         """손떨방(adj_steady) → 화면 (가격, 날짜). 한 빌드에 종목당 계산값 하나만 재료에 넣음."""
-        raw[sym], p_, d_ = adj_steady(raw.get(sym), time.time(), ap, ad.timestamp(), *ADJ_LOW.get(sym, (None, None)), sym not in raw_seen)
+        st0 = raw.get(sym)
+        if sym in ADJ_RESET and (st0 or {}).get("r") != ADJ_RESET[sym]:  # 한 번만: 손떨방 기억 지우고 지금 계산값으로 새로 시작
+            st0 = None
+        raw[sym], p_, d_ = adj_steady(st0, time.time(), ap, ad.timestamp(), *ADJ_LOW.get(sym, (None, None)), sym not in raw_seen)
         raw_seen.add(sym)
+        if sym in ADJ_RESET:
+            raw[sym]["r"] = ADJ_RESET[sym]
         return p_, datetime.fromtimestamp(d_, KST)
 
     def shown(s_, tc_):
