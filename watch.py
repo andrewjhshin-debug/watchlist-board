@@ -1108,6 +1108,7 @@ def minsky_html() -> str:
                     sg = statistics.stdev([math.log(b / a) for a, b in zip(sx_[-53:-1], sx_[-52:])]) * math.sqrt(52)
                     T_ = max(0, (sd - now_).days) / 365
                     pr = [v * math.exp(-3 * math.log(shown_c["^SOX"][0] / sx_[-1]) - (6 * s_ * s_ + LEV_DRAG.get(sym, .15)) * T_) for s_ in (sg, sg * .77)]
+                    gpa += f' data-iqp="{pr[0]:.2f},{pr[1]:.2f}"'  # 위 줄 '다음 고점까지 %' 계산용
                     bc += f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 25:.1f}" data-iq="1">${pr[0]:.0f}~{pr[1]:.0f}({sd:%y.%m})</text>' + f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 41:.1f}" data-iq="2">SOXL 바닥 = SOXS 꼭대기</text>'  # 고점 가격 줄 바로 위 한 줄(점·글자와 안 겹치게)
                 except Exception as e_:
                     print(f"인버스 꼭대기 {sym} 실패: {e_}")
@@ -1643,6 +1644,7 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
   {{const pr=document.createElement('div');pr.className='hz-pr';price.before(pr);pr.append(price,tabs);}}  // 봉 버튼은 큰 가격 오른쪽 빈자리로(세로 공간 확보)
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
   if(curve){{curve.removeAttribute('style');delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);
+    if(el.dataset.iqd&&!ls('iqz1')){{const m=hzzMap();delete m[el.dataset.k];m._t=Date.now();ls('hzz',JSON.stringify(m));ls('iqz1','1');if(ls('sync'))updateShared(x=>{{x._hzz=hzzMap();}});}}  // 인버스는 새로 짠 크기로 한 번 되돌림
     const zz=hzzMap()[el.dataset.k];if(zz&&zz[0]>1.01){{Object.assign(curve.dataset,{{z:zz[0],fx:zz[1],fy:zz[2]}});curve.style.transformOrigin='0 0';curve.style.transform='translate('+zz[1]*100+'%,'+zz[2]*100+'%) scale('+zz[0]+')';d.classList.add('mk-zoomed');}}}}  // 키워 둔 상태 그대로(봉 탭을 보다 와도)
   const preferred=ls('hz-v');
   let views=haCharts?.[el.dataset.k]||{{}},chosen='';
@@ -1909,12 +1911,13 @@ function placeZoomPrice(container,text,dot){{
   const baseline=box.y-(+text.getAttribute('y'));
   const lbs=[...svg.querySelectorAll('.hz-lb text')];lbs.forEach(l=>l.style.display='');
   const obstacles=[...svg.querySelectorAll('text,circle')].filter(label=>label!==text&&label!==dot&&!lbs.includes(label)&&getComputedStyle(label).display!=='none').map(label=>label.getBBox()).filter(rect=>rect.width&&rect.height);
+  obstacles.push({{x:cx-1,y:cy-1,width:2,height:2}});  // 자기 점도 덮지 않게(여유 4 포함하면 점 크기)
   const vy=svg.viewBox.baseVal.y;let best=null;  // 확대 화면은 viewBox 위쪽이 음수 → 실제 위아래 끝 기준. 빈 자리 없으면 가장 덜 겹치는 자리
   pos:for(const offset of [0,-16,16,-32,32,-48,48,-64,64]){{
     for(const right of [cx+8+box.width<=width-3,cx+8+box.width>width-3]){{
-      const x=right?cx+8:cx-8,y=cy+4+offset;
-      const left=right?x:x-box.width,top=y+baseline;
-      if(left<3||left+box.width>width-3||top<vy+3||top+box.height>vy+height-3)continue;
+      let x=right?cx+8:cx-8,left=right?x:x-box.width;const y=cy+4+offset,top=y+baseline;
+      const sh=left<3?3-left:left+box.width>width-3?width-3-left-box.width:0;x+=sh;left+=sh;  // 양옆에 다 안 들어가면 안쪽으로 밀어 넣음
+      if(left<3||top<vy+3||top+box.height>vy+height-3)continue;
       const ov=obstacles.reduce((s,r)=>s+Math.max(0,Math.min(left+box.width,r.x+r.width+4)-Math.max(left,r.x-4))*Math.max(0,Math.min(top+box.height,r.y+r.height+3)-Math.max(top,r.y-3)),0);
       if(!best||ov<best.ov)best={{ov,x,y,right}};if(!ov)break pos;
     }}
@@ -1961,10 +1964,11 @@ function enFit(svg){{const t=svg.querySelector('.en-t'),c=svg.querySelector('.en
   const ov=b=>others.reduce((s,o)=>s+Math.max(0,Math.min(b.x+b.width,o.x+o.width)-Math.max(b.x,o.x))*Math.max(0,Math.min(b.y+b.height,o.y+o.height)-Math.max(b.y,o.y)),0)+(b.x<0||b.x+b.width>200?1e6:0);t.style.display='';let best=null;
   for(const [tx,ty,an] of [[x+7,y+3,'start'],[197,y+15,'end'],[197,y-9,'end'],[x-7,y+3,'end'],[x,y+15,'middle'],[x,y-9,'middle'],[197,y+27,'end'],[197,y-21,'end'],[x,y+27,'middle'],[x,y-21,'middle'],[x-7,y+15,'end'],[x-7,y-9,'end']]){{t.setAttribute('x',tx.toFixed(1));t.setAttribute('y',ty.toFixed(1));t.style.textAnchor=an;const o=ov(t.getBBox());if(!o)return;if(!best||o<best[0])best=[o,tx,ty,an];}}
   t.setAttribute('x',best[1].toFixed(1));t.setAttribute('y',best[2].toFixed(1));t.style.textAnchor=best[3];}}  // 다 겹치면 가장 덜 겹치는 자리(숨기지 않음)  // 점 옆엔 가격만, 수익률 줄은 확대 화면 진입가 버튼 왼쪽
+function iqTxt(c){{const q=(c.dataset.iqp||'').split(',').map(Number),v=parseFloat((c.querySelector('.np-v')?.textContent||'').replace(/[^\d.]/g,''));if(q.length<2||!(v>0)||!c.dataset.iqd)return'';return'다음 고점('+c.dataset.iqd.slice(2,7).replace('-','.')+')까지 +'+Math.round((q[0]/v-1)*100)+'~'+Math.round((q[1]/v-1)*100)+'%';}}  // 인버스: 하늘 점(반도체 바닥 때 꼭대기)까지
 function paintEnAll(){{if(!hapop)return;const cells=[...hapop.querySelectorAll('.mk[data-s]')];cells.forEach(c=>{{const v=c.querySelector('svg[data-py]');if(v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');}}}});
   document.querySelectorAll('.hz').forEach(d=>{{const c=cells.find(x=>x.dataset.k===d.dataset.k),v=d.querySelector('.hz-c svg[data-py]');if(c&&v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');requestAnimationFrame(()=>enFit(v));}}
     const l=d.querySelector('.hz-enl');if(l)l.textContent=v?.dataset.en||c?.querySelector('svg[data-py]')?.dataset.en||'';
-    const zl=d.querySelector('.hz-zl');if(zl)zl.textContent=c?.querySelector('.mk-gp')?.textContent||'';}});}}
+    const zl=d.querySelector('.hz-zl');if(zl)zl.textContent=(c&&iqTxt(c))||c?.querySelector('.mk-gp')?.textContent||'';}});}}
 function hzStretch(v,k){{if(!v||v.dataset.st)return;const vb=v.getAttribute('viewBox').split(' ').map(Number),mid=vb[1]+vb[3]/2,Y=y=>mid+(y-mid)*k;v.dataset.st='1';  // 확대 화면: 위아래로 늘려 글자 자리 확보
   v.querySelectorAll('path').forEach(p=>p.setAttribute('d',(p.getAttribute('d')||'').replace(/([ML])\\s*([\\d.-]+),([\\d.-]+)/g,(m,c,x,y)=>c+x+','+Y(+y).toFixed(1))));
   v.querySelectorAll('circle').forEach(c=>c.setAttribute('cy',Y(+c.getAttribute('cy')).toFixed(1)));
@@ -1973,6 +1977,11 @@ function hzStretch(v,k){{if(!v||v.dataset.st)return;const vb=v.getAttribute('vie
   const py=(v.dataset.py||'').split(',').map(Number);if(py.length===4)v.dataset.py=[py[0],Y(py[1]).toFixed(2),py[2],Y(py[3]).toFixed(2)].join(',');
   const zd=v.querySelector('.mk-zd:not(.mk-pd)'),pd=v.querySelector('.mk-pd'),zz=v.querySelector('.mk-zz'),pk=v.querySelector('.mk-pk');  // 점에 붙은 글자는 원래 간격 그대로
   const gp=v.querySelector('.mk-gp');if(zd&&zz)zz.setAttribute('y',(+zd.getAttribute('cy')+15).toFixed(1));if(zd&&gp)gp.setAttribute('y',(+zd.getAttribute('cy')+28).toFixed(1));if(pd&&pk)pk.setAttribute('y',(+pd.getAttribute('cy')-9).toFixed(1));const iq=v.querySelector('[data-iq]');const iqd=v.querySelector('.mk-iqd');if(iqd){{let yb=Math.min(+iqd.getAttribute('cy'),pd?+pd.getAttribute('cy'):1e9)-8;[...v.querySelectorAll('[data-iq]')].sort((a,b)=>a.dataset.iq-b.dataset.iq).forEach(t=>{{const fs=parseFloat(getComputedStyle(t).fontSize)||12;t.style.setProperty('font-size',(fs*.8).toFixed(1)+'px','important');t.setAttribute('y',yb.toFixed(1));yb-=fs*.8+3;}});if(pd&&pk){{pk.setAttribute('text-anchor','end');pk.style.textAnchor='end';pk.setAttribute('x',(+pd.getAttribute('cx')-8).toFixed(1));pk.setAttribute('y',(+pd.getAttribute('cy')+4).toFixed(1));}}}}  // 인버스: 하늘 점 바로 위에 작게 두 줄, 고점 가격은 빨간 점 왼쪽으로 비켜 줌
+  if(iqd&&pd){{const W=vb[2],x0=Math.max(0,+pd.getAttribute('cx')-30),X=x=>3+(x-x0)*(W-6)/(W-3-x0);  // 인버스: 앞쪽 밋밋한 구간은 빼고 가로로만 늘림(글자 크기는 그대로)
+    v.querySelectorAll('path').forEach(p=>{{const q=(p.getAttribute('d')||'').replace(/[ML]/g,' ').trim().split(/\s+/).map(t=>t.split(',').map(Number)).filter(z=>z.length===2&&z[0]>=x0-1);if(q.length)p.setAttribute('d','M'+q.map(z=>X(z[0]).toFixed(1)+','+z[1]).join(' L'));}});
+    v.querySelectorAll('circle').forEach(c=>c.setAttribute('cx',X(+c.getAttribute('cx')).toFixed(1)));
+    v.querySelectorAll('text,tspan[x]').forEach(t=>{{const x=parseFloat(t.getAttribute('x'));if(!isNaN(x)&&Math.abs(x-(W-3))>.5)t.setAttribute('x',Math.max(3,X(x)).toFixed(1));}});
+    v.querySelectorAll('line').forEach(l=>{{let x1=+l.getAttribute('x1'),y1=+l.getAttribute('y1');const x2=+l.getAttribute('x2'),y2=+l.getAttribute('y2');if(x1<x0&&x2>x1){{y1+=(y2-y1)*(x0-x1)/(x2-x1);x1=x0;}}l.setAttribute('x1',X(x1).toFixed(1));l.setAttribute('y1',y1.toFixed(1));l.setAttribute('x2',X(x2).toFixed(1));}});if(pk)pk.setAttribute('x',(+pd.getAttribute('cx')-8).toFixed(1));}}
   const xt=iq?8:0;v.setAttribute('viewBox',vb[0]+' '+(Y(vb[1])-26-xt).toFixed(1)+' '+vb[2]+' '+(vb[3]*k+54+xt).toFixed(1));}}
 function enSave(sym,n,xf){{const m=enAll();if(xf===undefined&&enXf(m[sym])!==null)xf=enXf(m[sym]);if(n>0)m[sym]=xf===undefined||xf===null?n:{{p:n,x:+xf.toFixed(4)}};else delete m[sym];m._t=Date.now();ls('entry',JSON.stringify(m));paintEnAll();updateShared(r=>{{r._entry=enAll();}});}}
 function enAsk(d,preset){{const c=hapop&&[...hapop.querySelectorAll('.mk[data-s]')].find(x=>x.dataset.k===d.dataset.k);if(!c)return;
