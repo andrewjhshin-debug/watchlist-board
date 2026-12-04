@@ -511,6 +511,7 @@ EPW = json.loads((Path(__file__).parent / "episodes_w.json").read_text())["rows"
 ADJ_W, ADJ_K, ADJ_LAM, ADJ_SIG, ADJ_KC, ADJ_Z = (.5, .5, 3., 1., 3.), 40, 2.0, .08, 300, (-1.22, 0.0, 1.22)
 ADJ_INFO = {}  # 종목별 근거(이름 누르면 뜸)
 ADJ_RNG = {}  # 종목별 범위(이름 누르면 뜸): (가격 25%, 가격 75%, 날짜 25%, 날짜 75%, 이미 바닥일 확률)
+ADJ_FAV = {"005930.KS", "000660.KS", "SOXL", "^SOX", "AXTI"}  # 2026-12-04 즐겨찾기: 범위를 좁혀 보여줌(^SOX 는 SOXL 범위의 바탕)
 ADJ_RESET = {"005930.KS": "1203", "000660.KS": "1203"}  # 2026-12-03 요청: 즐겨찾기 삼전·하닉은 기다리지 말고 지금 계산값으로 바로
 ADJ_LOW = {}  # 종목별 (고점 후 최저 종가, 그 시각) — 엔진이 값을 낸 종목만
 _EPW_C = {}
@@ -569,7 +570,7 @@ def adj_mid(pairs, lo=.25, hi=.75):
     return t / (hi - lo)
 
 
-def adj_estimate(x1, x2, w, f, lo_prev, wl_prev, cl):
+def adj_estimate(x1, x2, w, f, lo_prev, wl_prev, cl, q=.25):
     """w = 고점 주에서 몇째 주인가(진행 중인 주), f = 그 주가 얼마나 지났나(0~1), lo_prev·wl_prev = 끝난 주들의 최저 종가(고점=1)와 그 주, cl = 현재가/고점.
     → pb(이미 바닥일 확률), D[25%, 화면 값, 75%] = ln(좌절가/고점), T[25%, 화면 값, 75%] = 고점부터 주, wf = 지금, wl = 최저를 찍은 주"""
     wc, wf = min(w, 156), max(.01, w - 1 + f)
@@ -608,7 +609,7 @@ def adj_estimate(x1, x2, w, f, lo_prev, wl_prev, cl):
     else:
         rt = sum(v for _, v in R)
         tm = wf + adj_mid([(0.0, pb)] + [(v, wt / rt * (1 - pb)) for v, wt in R])
-    return {"pb": pb, "D": [x3 + min(0.0, adj_iq(S, .25)), dm, x3 + min(0.0, adj_iq(S, .75))], "T": [tq(.25), tm, tq(.75)], "wf": wf, "wl": wl}
+    return {"pb": pb, "D": [x3 + min(0.0, adj_iq(S, q)), dm, x3 + min(0.0, adj_iq(S, 1 - q))], "T": [tq(q), tm, tq(1 - q)], "wf": wf, "wl": wl}
 
 
 def adj_state(tc, now):
@@ -648,7 +649,7 @@ def adj_engine(tc, sym=""):
     if not s:
         return None
     st, pk = s["st"], s["pk"]
-    r = adj_estimate(**st)
+    r = adj_estimate(**st, q=.4 if sym in ADJ_FAV else .25)  # 즐겨찾기는 범위를 가운데 20%(40~60%)로 = 가장 그럴듯한 쪽만
     D, T = r["D"], r["T"]
     when = lambda t: datetime.fromtimestamp(s["tl"] if t <= r["wl"] else now + (t - r["wf"]) * 604800, KST)
     x3 = math.log(s["lo"] / pk)
@@ -743,6 +744,9 @@ def adj_target(tc, lev3=False, sym=""):
             if sd and e[1] > now and sd > now:  # 둘 다 아직 앞일 때만(이미 바닥 판정은 그대로)
                 d = e[1] + (sd - e[1]) / 2
                 ADJ_INFO[sym] = ADJ_INFO.get(sym, "") + f" · 반도체: 자기 {e[1]:%y.%m}와 지수 {sd:%y.%m}의 중간"
+                if sym in ADJ_FAV and "^SOX" in ADJ_RNG and sym in ADJ_RNG:  # 시기 범위도 추정과 같은 방식으로 지수와 반씩
+                    a, b = ADJ_RNG[sym], ADJ_RNG["^SOX"]
+                    ADJ_RNG[sym] = (*a[:2], a[2] + (b[2] - a[2]) / 2, a[3] + (b[3] - a[3]) / 2, a[4])
                 return e[0], d
             return e
     ip = max(range(len(tc)), key=lambda i: tc[i][1])
