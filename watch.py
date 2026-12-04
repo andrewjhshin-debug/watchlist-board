@@ -2038,8 +2038,12 @@ function enArea(t){{const d=t.closest('.hz');if(!d||t.closest('button,input,a,.h
 function enCell(d){{return d&&hapop&&[...hapop.querySelectorAll('.mk[data-s]')].find(x=>x.dataset.k===d.dataset.k);}}
 let enDrag=null;  // 보라 점 끌기: 위아래로 움직이면 그 높이의 가격, 손 떼면 저장
 function enDragStart(h,y0){{const v=h.ownerSVGElement,c=enCell(v.closest('.hz'));if(!c)return false;enDrag={{v,c,g:h.parentNode}};return true;}}
-function enDragMove(cy,cx){{if(!enDrag)return;const {{v,g}}=enDrag,pt=v.createSVGPoint();pt.x=cx||0;pt.y=cy;const q=pt.matrixTransform(v.getScreenCTM().inverse()),o=enOn(v,q.x);if(!o)return;
-  const [x,y]=o;enDrag.p=o[2];enDrag.x=x/200;g.querySelectorAll('circle').forEach(c=>{{c.setAttribute('cy',y.toFixed(1));c.setAttribute('cx',x.toFixed(1));}});
+function enDragMove(cy,cx){{if(!enDrag)return;const {{v,g}}=enDrag,pt=v.createSVGPoint();pt.x=cx||0;pt.y=cy;const q=pt.matrixTransform(v.getScreenCTM().inverse());
+  if(enDrag.f0===undefined){{enDrag.f0=q.x;enDrag.d0=+g.querySelector('.en-d').getAttribute('cx');}}  // 손가락 움직임의 0.25배만 → 천천히
+  const o=enOn(v,enDrag.d0+(q.x-enDrag.f0)*.25);if(!o)return;
+  if(!enDrag.st){{const b=Math.max(o[2],1e-9)*.01,e=10**Math.floor(Math.log10(b)),m=b/e;enDrag.st=(m<2?1:m<5?2:5)*e;}}  // 가격 눈금(약 1%) 단위로 탁탁
+  const sp=Math.max(enDrag.st,Math.round(o[2]/enDrag.st)*enDrag.st);if(enDrag.p!==undefined&&sp!==enDrag.p)try{{navigator.vibrate&&navigator.vibrate(8);}}catch(e){{}}
+  const [x,y]=o;enDrag.p=+sp.toPrecision(6);enDrag.x=x/200;g.querySelectorAll('circle').forEach(c=>{{c.setAttribute('cy',y.toFixed(1));c.setAttribute('cx',x.toFixed(1));}});
   const t=g.querySelector('.en-t');if(t){{const nw=window.haLastQ?.[enDrag.c.dataset.s]?.[0]||0,rr=nw>0&&enDrag.p>0?Math.round((enDrag.p/nw-1)*100):null;t.textContent=haFmt(Math.max(0,enDrag.p),enDrag.c.dataset.c||'')+(rr===null?'':' ('+(rr>=0?'+':'')+rr+'%)');enFit(v);}}}}
 function enDragEnd(){{if(!enDrag)return;const {{c,p,x}}=enDrag;enDrag=null;enJust=Date.now();if(p>0)enSave(c.dataset.s,+p.toPrecision(4),x);else paintEnAll();}}
 const enMove=(x,y)=>{{if(enLp&&Math.hypot(x-enLp.x0,y-enLp.y0)>10){{clearTimeout(enLp.t);enLp=null;}}}},enStop=()=>{{if(enLp){{clearTimeout(enLp.t);enLp=null;}}}};
