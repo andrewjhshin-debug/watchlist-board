@@ -493,12 +493,13 @@ LEV = {"NVDL": "NVDA", "122630.KS": "^KS11", "LRCU": "LRCX", "AMDL": "AMD", "AMA
 # 지금 하락폭보다 5% 넘게 아래인 첫 단계를 씀. 3배 레버는 더 깊게. ponytail: 고정 표, 사례 늘면 갱신
 # 레버리지 ETF가 이론값(배수×본주 − 변동성 손실)보다 실제로 더 깎이는 몫(연, 로그). 2024~2026-11 일별 자료로 ETF마다 잰 값. 없는 종목은 15%
 LEV_DRAG = {"NVDL": .126, "122630.KS": .013, "LRCU": .095, "AMDL": .118, "AMAU": .144, "ASMG": .114, "ARMG": .143, "SMU": .236, "MUU": .14, "MRNX": .26, "PTIR": .098, "INTW": .119,
-            "MVLL": .176, "APPX": .111, "AXTX": .294, "RKLX": .254, "ASTX": .187, "OKLL": .29, "AAOX": .256, "LITX": .173, "COHX": .129, "SOXL": .133, "SPAL": .12}  # SPAL: 상장 5개월치라 대략
+            "MVLL": .176, "APPX": .111, "AXTX": .294, "RKLX": .254, "ASTX": .187, "OKLL": .29, "AAOX": .256, "LITX": .173, "COHX": .129, "SOXL": .143, "SPAL": .12}  # SPAL: 상장 5개월치라 대략
 ADJ = [(.50, 14), (.66, 16), (.80, 30), (.90, 36)]
 ADJ3 = [(.85, 11), (.90, 14), (.95, 30)]
 # 사용자가 준 애널·분석으로 종목별 덮어쓰기: 심볼 → (하락폭, 고점부터 개월)
 ADJ_OVR = {"^KS11": (.52, 12)}  # 수동 덮어쓰기(애널 자료 등). 키움 Post BlueWave 의 역대 하락장 표(중간 -54%)만 차용, 기간은 08년형 12개월
 ADJ_WHY = {"^KS11": "수동: 역대 코스피 하락장 7건 중간 -54%, 08년형 12개월",
+           "SOXX": "SOXL 가격은 NYSE 반도체지수를 추종하는 SOXX의 조정 주봉으로 계산하고, 시기는 필라델피아 반도체지수의 추정일을 적용.",
            "SOXS": "인버스(반도체 반대로 3배)는 계속 닳아 진짜 바닥이 없음 → 급등 전 가격(직전 최저 근처)으로 돌아오는 때를 좌절로 봄 · 날짜 = 필라델피아 좌절 + 두 달(과거 지수 바닥 12번 뒤 돌아오는 데 걸린 가운데 값) · 그 전에는 반도체가 더 빠지면 오를 수 있음"}
 # ── 조정치 엔진 v3 (조정치_엔진.md 참고) ──────────────────────────────────────────
 # 과거 하락 5,079건(366종목·지수, 주봉: 36개월 신고가 뒤 -10% 넘게 빠진 사례) 가운데 지금과 닮은 사례를 닮을수록 무겁게 쳐서
@@ -511,8 +512,8 @@ EPW = json.loads((Path(__file__).parent / "episodes_w.json").read_text())["rows"
 ADJ_W, ADJ_K, ADJ_LAM, ADJ_SIG, ADJ_KC, ADJ_Z = (.5, .5, 3., 1., 3.), 40, 2.0, .08, 300, (-1.22, 0.0, 1.22)
 ADJ_INFO = {}  # 종목별 근거(이름 누르면 뜸)
 ADJ_RNG = {}  # 종목별 범위(이름 누르면 뜸): (가격 25%, 가격 75%, 날짜 25%, 날짜 75%, 이미 바닥일 확률)
-ADJ_FAV = {"005930.KS", "000660.KS", "SOXL", "^SOX", "AXTI"}  # 2026-12-04 즐겨찾기: 범위를 좁혀 보여줌(^SOX 는 SOXL 범위의 바탕)
-ADJ_RESET = {"005930.KS": "1203", "000660.KS": "1203"}  # 2026-12-03 요청: 즐겨찾기 삼전·하닉은 기다리지 말고 지금 계산값으로 바로
+ADJ_FAV = {"005930.KS", "000660.KS", "SOXL", "^SOX", "SOXX", "AXTI"}  # 2026-12-04 즐겨찾기: 범위를 좁혀 보여줌(^SOX 는 SOXL 범위의 바탕)
+ADJ_RESET = {"005930.KS": "1203", "000660.KS": "1203", "SOXL": "soxx-1204"}  # 2026-12-03 요청: 즐겨찾기 삼전·하닉은 기다리지 말고 지금 계산값으로 바로
 ADJ_LOW = {}  # 종목별 (고점 후 최저 종가, 그 시각) — 엔진이 값을 낸 종목만
 _EPW_C = {}
 
@@ -1011,8 +1012,29 @@ def minsky_html() -> str:
             sp = lambda v, cur=cur: f"{v / 1e8:.2f}억" if v >= 1e8 else f"{v / 1e4:.0f}만" if v >= 1e6 else f"{v / 1e4:.1f}만" if v >= 1e4 else f"{cur}{v:,.0f}" if v >= 100 else f"{cur}{v:.2f}" if v >= .1 else f"{cur}{v:.2g}"
             ap, zp, bsym, mult, chg, vol = None, "", None, 0, "", False
             if not ipo:  # 인버스(SOXS)도 특수 상황으로 대강 예측(가격은 자기 차트, 날짜는 지수 + INV_LAG). 좌절 자리에 조정 참고 가격(날짜) (설정에 설명). 레버는 더 깊게. 상장 직후는 근거 없어 생략
-                bsym, mult = (LEV[sym], 2) if sym in LEV else ("^SOX", 3) if sym == "SOXL" else (None, 0)
-                if bsym and bsym not in adjb:  # 본주가 아직 안 나왔으면 먼저 계산
+                bsym, mult = (LEV[sym], 2) if sym in LEV else ("SOXX", 3) if sym == "SOXL" else (None, 0)
+                if sym == "SOXL":
+                    # 시기는 기존 업황 달력을 유지하고 가격만 같은 벤치마크의 ETF로 계산한다.
+                    date = shown_c.get("^SOX", (None, None))[1]
+                    try:
+                        qx = get_json("https://query1.finance.yahoo.com/v8/finance/chart/SOXX?interval=1wk&range=5y")["chart"]["result"][0]
+                        weekly = {}
+                        for t, v in zip(qx["timestamp"], qx["indicators"]["adjclose"][0]["adjclose"], strict=True):
+                            if v and v > 0 and math.isfinite(v):
+                                weekly[(int(t + 43200) // 86400 + 3) // 7] = (t, v)
+                        keys = sorted(weekly)
+                        if len(keys) < 53 or keys[-1] - keys[-53] != 52 or time.time() - weekly[keys[-1]][0] > 10 * 86400:
+                            raise ValueError("최근 53주 조정 종가 부족")
+                        proxy = [weekly[k] for k in keys]
+                        estimate = adj_engine(proxy, bsym)
+                        if estimate and date:
+                            last = proxy[-1][1]
+                            adjb[bsym] = (min(1.0, estimate[0] / last), date, vol52([v for _, v in proxy]), last)
+                    except (OSError, KeyError, ValueError, TypeError, IndexError) as exc:
+                        print(f"SOXL 가격 추정 보류: {exc}")
+                    if bsym not in adjb:
+                        chg = "SOXX 조정 주봉 또는 업황 시기 자료 부족으로 가격 추정 보류"
+                elif bsym and bsym not in adjb:  # 본주가 아직 안 나왔으면 먼저 계산
                     bq = get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(bsym)}?interval=1wk&range=5y")["chart"]["result"][0]
                     btc = [(t, v) for t, v in zip(bq["timestamp"], bq["indicators"]["quote"][0]["close"]) if v]
                     bp, bd = shown(bsym, btc)  # 화면에 고정된 본주 값과 같은 값으로
@@ -1026,6 +1048,10 @@ def minsky_html() -> str:
                     ap = lev(br)
                     if ad < datetime.now(KST):  # 본주 좌절이 이미 지남 → 그 무렵 레버 실제 최저
                         ap = min(v for t, v in tc if abs(t - ad.timestamp()) < 15 * 86400) if any(abs(t - ad.timestamp()) < 15 * 86400 for t, _ in tc) else ap
+                    elif sym == "SOXL" and bsym in ADJ_RNG and "^SOX" in ADJ_RNG:
+                        pl, ph = ADJ_RNG[bsym][:2]
+                        dl, dh = ADJ_RNG["^SOX"][2:4]
+                        rng = (lev(pl / bpx), lev(min(1., ph / bpx)), dl, dh, ADJ_RNG["^SOX"][4])
                     elif bsym in ADJ_RNG:
                         rng = (lev(ADJ_RNG[bsym][0] / bpx), lev(min(1.0, ADJ_RNG[bsym][1] / bpx)), *ADJ_RNG[bsym][2:])
                     if ap:
@@ -1033,7 +1059,7 @@ def minsky_html() -> str:
                             ap = min(steady(sym, ap, ad)[0], c[-1])  # 날짜는 본주 화면 날짜 그대로
                         else:
                             raw.pop(sym, None)  # 이미 지난 바닥 = 실제 레버 최저, 거르지 않음
-                else:
+                elif sym != "SOXL":
                     ap, ad = shown(sym, wtc)
                     rng = ADJ_RNG.get(sym)
                     if sym in INVERSE and ap:  # 가격(급등 전 수준)은 그대로, 날짜만 지수 화면 좌절일 + INV_LAG
@@ -1393,7 +1419,7 @@ body.nochart:not(.baronly) .tile:not(.zoom) .tgttxt{{font-size:min(12px,1.45dvh)
 <p class="settings-hint">선택한 종목의 막대 % 평균입니다.<br>목표 아래는 음수(-100% = 기준일 이후 바닥, 올라올수록 0에 가까움) · 목표가가 없으면 제외</p>
 <div id="avg-options"></div><p id="avg-selection-count" aria-live="polite"></p>
 <p id="avg-sync-status" class="settings-hint" aria-live="polite"></p>
-<details class="settings-more"><summary>하 화면 조정치 설명</summary><p class="settings-hint">하 화면 · 좌절 자리 숫자 = '조정' 참고치 가격(연.월)<br>예측이 아니라 과거 분포 요약. 주봉 과거 하락 5,079건(366종목·지수, 36개월 신고가 뒤 -10% 넘게 빠진 사례)을 지금과 닮은 만큼 무겁게 쳐서 계산.<br>닮음 기준: 고점 전 2년 상승폭, 변동성, 지금까지 하락폭, 최저 뒤 지난 기간, 최저 대비 반등폭.<br>화면 값 = 찍은 최저에서 '남은 하락'만큼 더 내린 가격. 남은 하락 = 닮은 사례들이 같은 시점에서 자기 최저보다 더 빠진 폭 분포의 가운데 절반 평균(위아래 25%씩 버림). 날짜도 같은 방식(오늘 + 남은 기간).<br>닮은 사례의 75% 이상이 이 시점에 이미 바닥이었으면 찍은 최저를 좌절(과거 날짜)로.<br>반도체 종목은 날짜만 자기 추정과 필라델피아 반도체 지수 추정의 중간(업황 따라 바닥 시기가 같이 감).<br>레버리지: 본주 화면 값에 배수 복리, 변동성 손실(½·배수·(배수-1)·변동성²·기간)과 ETF마다 잰 실제 비용(연 1~29%) 차감. SOXL=필라델피아 3배.<br>인버스 SOXS: 가격은 자기 차트 계산값 그대로, 날짜만 필라델피아 좌절일 + 61일.<br>손떨방(흔들림 방지): 최근 이틀 계산값의 가운데 절반 평균이 화면 값과 5%(날짜는 8주) 넘게 벌어질 때만 숫자를 옮김. 최저가가 15% 넘게 더 빠진 급락은 바로 반영.<br>검증: 가격 오차 중앙값 약 13%, 실제 바닥이 범위(가운데 절반) 안에 든 비율 71%. 종목 이름을 누르면 범위와 근거가 뜸.<br>코스피만 수동: 역대 하락장 7건 중간 -54% 참고 → -52%, 12개월.<br>모델 칸 '좌절(연.월)'은 SOXL 기준</p></details>
+<details class="settings-more"><summary>하 화면 조정치 설명</summary><p class="settings-hint">하 화면 · 좌절 자리 숫자 = '조정' 참고치 가격(연.월)<br>예측이 아니라 과거 분포 요약. 주봉 과거 하락 5,079건(366종목·지수, 36개월 신고가 뒤 -10% 넘게 빠진 사례)을 지금과 닮은 만큼 무겁게 쳐서 계산.<br>닮음 기준: 고점 전 2년 상승폭, 변동성, 지금까지 하락폭, 최저 뒤 지난 기간, 최저 대비 반등폭.<br>화면 값 = 찍은 최저에서 '남은 하락'만큼 더 내린 가격. 남은 하락 = 닮은 사례들이 같은 시점에서 자기 최저보다 더 빠진 폭 분포의 가운데 절반 평균(위아래 25%씩 버림). 날짜도 같은 방식(오늘 + 남은 기간).<br>닮은 사례의 75% 이상이 이 시점에 이미 바닥이었으면 찍은 최저를 좌절(과거 날짜)로.<br>반도체 종목은 날짜만 자기 추정과 필라델피아 반도체 지수 추정의 중간(업황 따라 바닥 시기가 같이 감).<br>레버리지: 본주 화면 값에 배수 복리, 변동성 손실(½·배수·(배수-1)·변동성²·기간)과 ETF마다 잰 실제 비용(연 1~29%) 차감. SOXL 가격은 NYSE 반도체지수를 추종하는 SOXX의 5년 조정 주봉과 최근 52주 변동성으로 계산. SOXX 일수익의 3배와 SOXL 종가를 734거래일 비교해 연 14.3%를 추가 차감하는 가정. 시기는 필라델피아 반도체지수 추정일.<br>인버스 SOXS: 가격은 자기 차트 계산값 그대로, 날짜만 필라델피아 좌절일 + 61일.<br>손떨방(흔들림 방지): 최근 이틀 계산값의 가운데 절반 평균이 화면 값과 5%(날짜는 8주) 넘게 벌어질 때만 숫자를 옮김. 최저가가 15% 넘게 더 빠진 급락은 바로 반영.<br>검증: 가격 오차 중앙값 약 13%, 실제 바닥이 범위(가운데 절반) 안에 든 비율 71%. 종목 이름을 누르면 범위와 근거가 뜸.<br>코스피만 수동: 역대 하락장 7건 중간 -54% 참고 → -52%, 12개월.<br>모델 칸 '좌절(연.월)'은 SOXL 기준</p></details>
 <div class="settings-actions"><button type="button" aria-label="웹 앱 연동 코드" onclick="askSync(true)">연동 코드</button><button type="submit">적용</button></div>
 </form></dialog>
 
