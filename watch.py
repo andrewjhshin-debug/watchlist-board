@@ -512,8 +512,8 @@ EPW = json.loads((Path(__file__).parent / "episodes_w.json").read_text())["rows"
 ADJ_W, ADJ_K, ADJ_LAM, ADJ_SIG, ADJ_KC, ADJ_Z = (.5, .5, 3., 1., 3.), 40, 2.0, .08, 300, (-1.22, 0.0, 1.22)
 ADJ_INFO = {}  # 종목별 근거(이름 누르면 뜸)
 ADJ_RNG = {}  # 종목별 범위(이름 누르면 뜸): (가격 25%, 가격 75%, 날짜 25%, 날짜 75%, 이미 바닥일 확률)
-ADJ_FAV = {"005930.KS", "000660.KS", "SOXL", "^SOX", "SOXX", "AXTI"}  # 2026-12-04 즐겨찾기: 범위를 좁혀 보여줌(^SOX 는 SOXL 범위의 바탕)
-ADJ_RESET = {"005930.KS": "1203", "000660.KS": "1203", "SOXL": "soxx-1204"}  # 2026-12-03 요청: 즐겨찾기 삼전·하닉은 기다리지 말고 지금 계산값으로 바로
+ADJ_FAV = {"SOXS", "SOXL", "AXTX", "upbit:KRW-BTC", "SOXX", "^SOX", "AXTI"}  # 2026-12-04 즐겨찾기: 범위를 좁혀 보여줌(^SOX 는 SOXL 범위의 바탕)
+ADJ_RESET = {"005930.KS": "1203", "000660.KS": "1203", "SOXL": "soxx-1204", "upbit:KRW-BTC": "week7-1204"}  # 2026-12-03 요청: 즐겨찾기 삼전·하닉은 기다리지 말고 지금 계산값으로 바로
 ADJ_LOW = {}  # 종목별 (고점 후 최저 종가, 그 시각) — 엔진이 값을 낸 종목만
 _EPW_C = {}
 
@@ -613,7 +613,7 @@ def adj_estimate(x1, x2, w, f, lo_prev, wl_prev, cl, q=.25):
     return {"pb": pb, "D": [x3 + min(0.0, adj_iq(S, q)), dm, x3 + min(0.0, adj_iq(S, 1 - q))], "T": [tq(q), tm, tq(1 - q)], "wf": wf, "wl": wl}
 
 
-def adj_state(tc, now):
+def adj_state(tc, now, week_days=5):
     """주봉 [(시각, 종가)](마지막 = 현재가)에서 엔진 입력을 만든다. 추정할 게 없으면 None."""
     wks, c, ts = [], [], []
     for t, v in tc:
@@ -636,7 +636,7 @@ def adj_state(tc, now):
     a = max(0, ip - 104)
     r = [math.log(c[i + 1] / c[i]) for i in range(a, ip)]
     mu = sum(r) / len(r)
-    f = 1.0 if ip == len(c) - 1 else min(1.0, max(0.0, (now - (wks[-1] * 7 - 3) * 86400) / 432000))  # 이번 주가 지난 정도(월 0시~토 0시, UTC)
+    f = 1.0 if ip == len(c) - 1 else min(1.0, max(0.0, (now - (wks[-1] * 7 - 3) * 86400) / (week_days * 86400)))  # 월요일 0시 UTC부터 주봉 진행률
     st = dict(x1=math.log(pk / c[a]), x2=(sum((v - mu) ** 2 for v in r) / len(r) * 52) ** .5, w=max(1, wks[-1] - wks[ip]), f=f,
               lo_prev=c[il] / pk, wl_prev=wks[il] - wks[ip], cl=c[-1] / pk)
     il = il if c[il] <= c[-1] else len(c) - 1
@@ -646,7 +646,7 @@ def adj_state(tc, now):
 def adj_engine(tc, sym=""):
     """(가격, 날짜) — 유사 사례 엔진 v3. 자료가 모자라면 None. 범위·근거는 ADJ_RNG·ADJ_INFO 에 남김."""
     now = time.time()
-    s = adj_state(tc, now)
+    s = adj_state(tc, now, week_days=7 if sym == "upbit:KRW-BTC" else 5)
     if not s:
         return None
     st, pk = s["st"], s["pk"]
