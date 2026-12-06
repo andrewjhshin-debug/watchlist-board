@@ -1,4 +1,4 @@
-const PAGE_CACHE = 'watchlist-board-page-v1';
+const PAGE_CACHE = 'watchlist-board-page-v2';
 const home = new URL('./', self.registration.scope);
 
 async function savedPage() {
@@ -37,8 +37,8 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const saved = await cached;
     if (saved && !reload) {
-      // 새 버전을 1.5초까지 기다려 봄(옛 화면이 그대로 뜨던 문제). 느리거나 끊기면 저장본
-      const fresh = await Promise.race([network.then(r => (r.ok ? r : null)).catch(() => null), new Promise(r => setTimeout(r, 1500, null))]);
+      // 새 버전을 8초까지 기다림(옛 화면 잔상 방지). 끊겼거나 아주 느릴 때만 저장본
+      const fresh = await Promise.race([network.then(r => (r.ok ? r : null)).catch(() => null), new Promise(r => setTimeout(r, 8000, null))]);
       return fresh ? fresh.clone() : saved;
     }
     try {
