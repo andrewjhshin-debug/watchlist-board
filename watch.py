@@ -2005,7 +2005,7 @@ function bellOpen(b){{const old=document.querySelector('.bell-p');if(old){{old.r
   const E=v=>String(v).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;'),days=[];ev.forEach(x=>{{const d=days[days.length-1];if(d&&d[0]===x[0])d[1].push(x);else days.push([x[0],[x]]);}});  // 날짜별 묶음
   p.innerHTML='<div class="bs"><h2>알림</h2>'+(days.length?days.map(([d,xs])=>{{const up=xs.some(x=>x[4]>0),dn=xs.some(x=>x[4]<0);  // 같은 날 섞이면 뱃지 둘 다
     return '<h3>'+d.slice(5)+(up?'<i class="g">호재</i>':'')+(dn?'<i class="r">악재</i>':'')+'</h3>'+xs.map(x=>'<div class="br"><span>'+E(x[1])+'</span><b class="'+(x[4]>0?'g':'r')+'">'+[x[2],x[3]].filter(Boolean).map(v=>E(v).replace('→',' → ')).join(' · ')+'</b></div>').join('');}}).join(''):'<p class="bn0">크게 바뀐 것 없음</p>')+'</div>';
-  p.onclick=e=>{{if(e.target===p)p.remove();}};document.body.appendChild(p);if(ev.length&&ev[0][0]>seen){{ls('bellT',ev[0][0]);bellPaint();if(ls('sync'))updateShared(x=>{{x._bellT=ev[0][0];}});}}}}
+  p.onclick=()=>p.remove();document.body.appendChild(p);if(ev.length&&ev[0][0]>seen){{ls('bellT',ev[0][0]);bellPaint();if(ls('sync'))updateShared(x=>{{x._bellT=ev[0][0];}});}}}}
 function enAll(){{try{{return JSON.parse(ls('entry')||'{{}}')||{{}};}}catch(e){{return {{}};}}}}  // 내 진입가 {{종목: 가격}}
 const enP=v=>v&&typeof v==='object'?+v.p:+v,enXf=v=>v&&typeof v==='object'&&v.x>=0&&v.x<=1?+v.x:null;  // 저장값: 숫자(가격) 또는 {{p:가격,x:가로 0~1}}
 function enPts(svg){{const p=svg.querySelector('.mk-c');return p?(p.getAttribute('d')||'').replace(/[ML]/g,' ').trim().split(/\\s+/).map(t=>t.split(',').map(Number)).filter(q=>q.length===2).sort((a,b)=>a[0]-b[0]):[];}}
