@@ -2018,7 +2018,7 @@ function holdPaint(){{const box=document.getElementById('hold');if(!box||box.hid
   const rows=it.map(({{s,p,pv,a,q}})=>{{const b=a*q,v=p*q,r=b?(v/b-1)*100:0,ch=p-pv,cp=pv?ch/pv*100:0,dc=ch>=0?'up':'dn';
     return '<div class="hd-r" data-s="'+s+'"><div class="l"><span class="n">'+s+'</span> '+(q?'<span class="'+C(r)+'">'+(r>=0?'+':'')+N(r,2)+'%</span>':'')+'</div>'
       +'<div class="q"><b class="'+dc+'">'+p+'</b><span class="'+dc+'">'+(ch>=0?'▲':'▼')+N(Math.abs(cp),2)+'%</span></div>'
-      +(q?'<div class="t">평단 '+W(a)+'원 <small>($'+a+')</small> × '+q.toLocaleString('ko-KR')+'주<br>들어간 돈 '+W(b)+'원<br>지금 <b>'+W(v)+'원</b> <span class="'+C(r)+'">('+(v>=b?'+':'')+W(v-b)+')</span></div>':'<div class="t"><small>눌러서 평단·수량 입력</small></div>')+'</div>';}}).join('');
+      +(q?'<div class="t">평단 $'+a+' × '+q.toLocaleString('ko-KR')+'주<br>'+W(b)+'원<br>→ <b>'+W(v)+'원</b> <span class="'+C(r)+'">('+(v>=b?'+':'')+W(v-b)+')</span></div>':'<div class="t"><small>눌러서 평단·수량 입력</small></div>')+'</div>';}}).join('');
   const R=B?(V/B-1)*100:0;
   box.innerHTML='<div class="hd-sum"><h4>보유현황</h4><div class="hd-g"><span>수익률</span><b class="'+C(R)+'">'+N(R,2)+'%</b><span>매수금</span><b>'+W(B)+'</b><span>수익금</span><b class="'+C(R)+'">'+W(V-B)+'</b><span>평가금</span><b class="'+C(R)+'">'+W(V)+'</b></div></div>'+rows;
   box.querySelectorAll('.hd-r').forEach(x=>x.onclick=()=>{{const s=x.dataset.s,o=holdMap(),[a,q]=o[s]||['',''];const na=prompt(s+' 평단($)',a);if(na===null)return;const nq=prompt(s+' 수량(주)',q);if(nq===null)return;
