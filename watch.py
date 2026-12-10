@@ -2069,7 +2069,11 @@ function paintEnAll(){{if(!hapop)return;const cells=[...hapop.querySelectorAll('
     const l=d.querySelector('.hz-enl');if(l)l.textContent=v?.dataset.en||c?.querySelector('svg[data-py]')?.dataset.en||'';
     const zl=d.querySelector('.hz-zl');if(zl)zl.textContent=(c&&iqTxt(c))||c?.querySelector('.mk-gp')?.textContent||'';const zd=d.querySelector('.hz-zd');if(zd)zd.textContent=d.querySelector('.hz-dd .dd-t')?.textContent||'';}});}}
 function hzFill(v){{if(!v.isConnected)return;const b=v.getBoundingClientRect(),vb=v.viewBox.baseVal;if(!b.width||!vb.width)return;  // 확대 화면: 남는 세로 공간만큼 곡선을 위아래로 더 늘림
-  const want=vb.width*b.height/b.width;if(want<vb.height*1.02)return;delete v.dataset.st;hzStretch(v,want/vb.height*1.15,1);const c=v.viewBox.baseVal;v.setAttribute('viewBox',c.x+' '+(c.y+(c.height-want)/2).toFixed(1)+' '+c.width+' '+want.toFixed(1));requestAnimationFrame(()=>placeNps([v.closest('.hz-c')]));}}
+  const want=vb.width*b.height/b.width;if(want<vb.height*1.02)return;delete v.dataset.st;hzStretch(v,want/vb.height,1);requestAnimationFrame(()=>{{hzMax(v);placeNps([v.closest('.hz-c')]);}});}}
+function hzMax(v){{const B=v.getBoundingClientRect(),p=v.querySelector('.mk-p');if(!p||!B.height)return;const P=p.getBoundingClientRect();if(!P.height)return;  // 글자까지 포함해 위아래 끝이 칸 끝에 닿도록 곡선을 더 늘림
+  const ext=()=>{{let t=1e9,b=-1e9;v.querySelectorAll('text,circle,path').forEach(e=>{{const r=e.getBoundingClientRect();if(r.height){{t=Math.min(t,r.top);b=Math.max(b,r.bottom);}}}});return [t,b];}};
+  const m=6,[t,b]=ext(),k=(B.height-(P.top-t)-(b-P.bottom)-2*m)/P.height;if(!(k>1.02))return;const c=v.viewBox.baseVal,H=c.height,s=B.width/c.width;
+  delete v.dataset.st;hzStretch(v,k,1);const c2=v.viewBox.baseVal;v.setAttribute('viewBox',c2.x+' '+c2.y+' '+c2.width+' '+H);const [t2]=ext();v.setAttribute('viewBox',c2.x+' '+(c2.y+(t2-B.top-m)/s).toFixed(1)+' '+c2.width+' '+H);}}
 function hzStretch(v,k,np){{if(!v||v.dataset.st)return;const vb=v.getAttribute('viewBox').split(' ').map(Number),mid=vb[1]+vb[3]/2,Y=y=>mid+(y-mid)*k;v.dataset.st='1';  // 확대 화면: 위아래로 늘려 글자 자리 확보
   v.querySelectorAll('path').forEach(p=>p.setAttribute('d',(p.getAttribute('d')||'').replace(/([ML])\\s*([\\d.-]+),([\\d.-]+)/g,(m,c,x,y)=>c+x+','+Y(+y).toFixed(1))));
   v.querySelectorAll('circle').forEach(c=>c.setAttribute('cy',Y(+c.getAttribute('cy')).toFixed(1)));
