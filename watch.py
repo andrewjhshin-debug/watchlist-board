@@ -1221,7 +1221,9 @@ def render(items: list[dict], errors: list[str], ha: str = "") -> None:
     pc_order = "".join(f'.tile[data-sym="{d["sym"]}"]{{order:{pc.index(d["sym"]) if d["sym"] in pc else 99}}}' for d in chart_items)
     avg_catalog = json.dumps([{k: s[k] for k in ("sym", "name")} for s in CFG["symbols"]], ensure_ascii=False)
     err = "".join(f'<div class="err">{html.escape(e)}</div>' for e in errors)
-    page = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="build" content="{BUILD}">
+    try: fx = round(get_json("https://query1.finance.yahoo.com/v8/finance/chart/KRW%3DX?range=1d&interval=1d")["chart"]["result"][0]["meta"]["regularMarketPrice"], 2)
+    except Exception: fx = 0  # 보유 탭 원화 환산용
+    page = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="build" content="{BUILD}"><meta name="fx" content="{fx}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>관심종목 보드</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#0d1424">
@@ -1387,6 +1389,7 @@ header .tabs button[aria-pressed="true"],.zoom-tools .tabs button[aria-pressed="
 #reload{{color:var(--txt)!important}}
 #live::before,#bar-stamp::before{{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#00ff3c;box-shadow:0 0 5px #00ff3c;vertical-align:1px}}
 #fold,#sync{{border-radius:8px}}@media(max-width:600px){{#fold{{position:fixed;right:14px;bottom:calc(var(--tabh) + 12px);z-index:20;font-size:15px;padding:7px 14px;border-radius:12px;background:var(--tile);color:var(--acc);border-color:var(--acc)}}}}
+#hold{{position:fixed;inset:0 0 var(--tabh,60px);z-index:31;background:#05070d;overflow-y:auto;padding:14px 12px;box-sizing:border-box}}#hold[hidden]{{display:none}}.hd-sum{{background:#1b1d22;border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 12px;font-size:15px;margin-bottom:10px}}.hd-sum span{{color:#9aa0ad}}.hd-sum b{{font-weight:normal;text-align:right;font-variant-numeric:tabular-nums}}.hd-r{{display:grid;grid-template-columns:1fr auto auto;gap:2px 14px;align-items:center;padding:12px 6px;border-bottom:1px solid #2a2d35;cursor:pointer}}.hd-r .n{{font-size:19px;color:#fff}}.hd-r .m,.hd-r .q{{text-align:right;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.5}}.hd-r .q b{{display:block;font-weight:normal;font-size:20px;color:#fff}}.hd-r small{{display:block;font-size:11.5px;color:#7a8090}}#hold .up{{color:#ff4d5a}}#hold .dn{{color:#4d9bff}}
 .tabbar{{position:fixed;left:0;right:0;bottom:0;z-index:32;display:flex;background:#070a12;border-top:1px solid var(--edge);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}}
 .tabbar button{{flex:1;font:inherit;font-size:11px;color:#4a5576;background:none!important;border:0!important;padding:2px 0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}}
 .tabbar button span{{display:block;font-size:19px;line-height:1.2}}.tabbar button.on{{color:var(--acc)}}
@@ -1440,7 +1443,7 @@ body.nochart:not(.baronly) .tile:not(.zoom) .tgttxt{{font-size:min(12px,1.45dvh)
 
 <div class="note"><b id="live" style="font-weight:normal;color:var(--tgt)">{now} 기준</b> · <span id="vdesc"></span> · <i style="color:var(--tgt)">╍ 목표가</i> · <button id="fold">차트 접기</button> <button id="sync">동기화</button><button type="button" class="settings-trigger" aria-label="평균 종목 설정" title="평균 종목 설정" onclick="openAvgSettings()">⚙</button></div>
 {err}{ha}<div class="grid-wrap"><label class="since-tag" title="막대 기준일 바꾸기"><span id="since-txt"></span><input type="date" id="since-pick" aria-label="막대 기준일"></label><i class="date-g"><b id="date-gb"></b></i><label class="since-tag mark-tag" title="날짜 메모"><span id="mark-txt"></span><input type="date" id="mark-pick" aria-label="날짜 메모"></label>{"".join(tile(d) for d in items)}</div><div class="bar-footer"><button id="baravg" class="baravg" type="button" aria-label="평균 새로고침" title="눌러서 새로고침" onclick="document.getElementById('reload').click()"></button><aside id="bar-leading" class="bar-leading" aria-label="선행지수" hidden onclick="event.stopPropagation();const t=document.querySelector('.tile[data-sym=&quot;ecos:901Y067/I16E&quot;]');if(t)openChart(t)" style="cursor:pointer"><div id="bar-leading-value" class="bar-leading-value"></div><div id="bar-leading-meta" class="bar-leading-meta"></div></aside></div>
-<nav class="tabbar" aria-label="화면"><button data-k="board"><span>▦</span>차트</button><button data-k="bar"><span>≡</span>바<em id="tab-avg"></em></button><button data-k="ha"><span>∿</span>하</button><button type="button" class="mk-bell" aria-label="알림"><span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>알림<i></i></button></nav>
+<section id="hold" hidden></section><nav class="tabbar" aria-label="화면"><button data-k="board"><span>▦</span>차트</button><button data-k="bar"><span>≡</span>바<em id="tab-avg"></em></button><button data-k="hold"><span>₩</span>보유</button><button data-k="ha"><span>∿</span>하</button><button type="button" class="mk-bell" aria-label="알림"><span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>알림<i></i></button></nav>
 <dialog id="avg-settings" aria-labelledby="avg-settings-title">
 <form id="avg-settings-form">
 <div class="settings-heading"><h2 id="avg-settings-title">평균 종목</h2><button type="button" aria-label="설정 닫기" onclick="document.getElementById('avg-settings').close()">✕</button></div>
@@ -1582,7 +1585,7 @@ function pullT(){{
       // 새로 저장하는 값은 전부 여기(_키)로 웹·앱 공유. ls()만 쓰면 그 기기에만 남음
       let haChg=false;
       if(Array.isArray(m._hlha)&&JSON.stringify(m._hlha)!==ls('hlha')){{ls('hlha',JSON.stringify(m._hlha));haChg=true;}}
-      if(typeof m._hsx==='boolean')ls('hsx',m._hsx?'1':'0');if(typeof m._hdd==='boolean')ls('hdd',m._hdd?'1':'0');if(m._hzz&&typeof m._hzz==='object'){{if((m._hzz._t||0)>=(hzzMap()._t||0))ls('hzz',JSON.stringify(m._hzz));else updateShared(x=>{{x._hzz=hzzMap();}});}}if(typeof m._bellT==='string'&&m._bellT>bellSeen()){{ls('bellT',m._bellT);bellPaint();}}if(typeof m._htx==='boolean'){{ls('htx',m._htx?'1':'0');document.querySelectorAll('.hz').forEach(x=>x.classList.toggle('tx-off',!m._htx));}}if(m._hzoom&&typeof m._hzoom==='object'&&JSON.stringify(m._hzoom)!==ls('hzoom')){{if((m._hzoom._t||0)>=(haZoomMap()._t||0)){{ls('hzoom',JSON.stringify(m._hzoom));haChg=true;}}else updateShared(x=>{{x._hzoom=haZoomMap();}});}}
+      if(typeof m._hsx==='boolean')ls('hsx',m._hsx?'1':'0');if(typeof m._hdd==='boolean')ls('hdd',m._hdd?'1':'0');if(m._hzz&&typeof m._hzz==='object'){{if((m._hzz._t||0)>=(hzzMap()._t||0))ls('hzz',JSON.stringify(m._hzz));else updateShared(x=>{{x._hzz=hzzMap();}});}}if(m._hold&&typeof m._hold==='object'&&JSON.stringify(m._hold)!==(ls('hold')||'{{}}')){{ls('hold',JSON.stringify(m._hold));holdPaint();}}if(typeof m._bellT==='string'&&m._bellT>bellSeen()){{ls('bellT',m._bellT);bellPaint();}}if(typeof m._htx==='boolean'){{ls('htx',m._htx?'1':'0');document.querySelectorAll('.hz').forEach(x=>x.classList.toggle('tx-off',!m._htx));}}if(m._hzoom&&typeof m._hzoom==='object'&&JSON.stringify(m._hzoom)!==ls('hzoom')){{if((m._hzoom._t||0)>=(haZoomMap()._t||0)){{ls('hzoom',JSON.stringify(m._hzoom));haChg=true;}}else updateShared(x=>{{x._hzoom=haZoomMap();}});}}
       for(const [mk,lk] of [['_haOn','ha-on'],['_haOff','ha-off']])if(Array.isArray(m[mk])&&JSON.stringify(m[mk])!==ls(lk)){{ls(lk,JSON.stringify(m[mk]));haChg=true;}}
       if(haChg)paintHaHL();
       if(m._entry&&typeof m._entry==='object'&&JSON.stringify(m._entry)!==(ls('entry')||'{{}}')){{if((m._entry._t||0)>=(enAll()._t||0)){{ls('entry',JSON.stringify(m._entry));paintEnAll();}}else updateShared(r=>{{r._entry=enAll();}});}}  // 더 새 값만(바로 나가서 서버에 못 올라간 진입가가 옛 값에 덮이지 않게)
@@ -1636,7 +1639,7 @@ function paintBarLeading(el){{
 function apply(sym,price,prev){{
   const el=tileBySym.get(sym);if(!el)return;
   const state=[price,prev,el.dataset.hi,el.dataset.tgts].join('|');if(el._quoteState===state)return;el._quoteState=state;
-  const c=el.dataset.cur,ch=price-prev;el.dataset.p=price;el.dataset.pv=prev;
+  const c=el.dataset.cur,ch=price-prev;el.dataset.p=price;el.dataset.pv=prev;if(sym==='SOXL'||sym==='AXTX')holdPaint();
   el.querySelector('.price').textContent=f2(price,c);
   if(sym==='ecos:901Y067/I16E')paintBarLeading(el);
   el.classList.toggle('up',ch>=0);el.classList.toggle('down',ch<0);
@@ -2005,6 +2008,17 @@ function bellOpen(b){{const old=document.querySelector('.bell-p');if(old){{old.r
   const E=v=>String(v).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;');  // 원래 모양: 한 줄씩(날짜 호재 초록·악재 빨강, 종목 흰색, 추정치 초록, 연월 하늘색), 기록 전부 스크롤
   p.innerHTML='<div class="bs"><h2>알림</h2>'+(ev.length?ev.map(x=>'<div><b class="'+(x[4]>0?'gd':'bd0')+'">'+x[0].slice(5)+'</b>'+[x[1]&&'<span class="bn">'+E(x[1])+'</span>',x[2]&&'<span class="bp">'+E(x[2])+'</span>',x[3]&&'<span class="bd">'+E(x[3])+'</span>'].filter(Boolean).join(' ')+'</div>').join(''):'크게 바뀐 것 없음')+'</div>';  // 띄우는 건 아래에서 올라오는 창(배경 어둡게), 안은 원래 한 줄씩
   p.onclick=()=>p.remove();document.body.appendChild(p);if(ev.length&&ev[0][0]>seen){{ls('bellT',ev[0][0]);bellPaint();if(ls('sync'))updateShared(x=>{{x._bellT=ev[0][0];}});}}}}
+// 보유 탭: SOXL·AXTX 평단·수량(직접 입력, 폰끼리 동기화) × 실시간 가격, 원화는 현재 환율로 환산
+function holdMap(){{try{{return JSON.parse(ls('hold')||'{{}}')||{{}};}}catch(e){{return {{}};}}}}
+function holdShow(on){{const h=document.getElementById('hold');if(!h)return;h.hidden=!on;document.body.classList.toggle('holdon',on);if(on)holdPaint();paintTab();}}
+function holdPaint(){{const box=document.getElementById('hold');if(!box||box.hidden)return;const h=holdMap(),fx=+document.querySelector('meta[name=fx]').content||0;
+  const W=x=>fx?Math.round(x*fx).toLocaleString('ko-KR'):'$'+x.toLocaleString('en-US',{{maximumFractionDigits:2}}),P=r=>(r>=0?'+':'')+r.toLocaleString('en-US',{{minimumFractionDigits:2,maximumFractionDigits:2}})+'%',C=r=>r>=0?'up':'dn';
+  let B=0,V=0;const rows=['SOXL','AXTX'].map(s=>{{const el=tileBySym.get(s),p=el?+el.dataset.p||0:0,[a,q]=h[s]||[0,0],b=a*q,v=p*q;B+=b;V+=v;const r=b?(v/b-1)*100:0;
+    return '<div class="hd-r" data-s="'+s+'"><div><div class="n">'+s+'</div>'+(q?'<span class="'+C(r)+'">'+P(r)+'</span>':'<small>눌러서 평단·수량 입력</small>')+'</div><div class="m">'+(q?'<span class="'+C(r)+'">'+W(v-b)+'</span><br>'+W(v):'')+'</div><div class="q"><b>$'+p+'</b><small>'+(q?'$'+a+' · '+q.toLocaleString('ko-KR')+'주':'')+'</small></div></div>';}}).join('');
+  const R=B?(V/B-1)*100:0;
+  box.innerHTML='<div class="hd-sum"><span>수익률</span><b class="'+C(R)+'">'+P(R)+'</b><span>매수금</span><b>'+W(B)+'</b><span>수익금</span><b class="'+C(R)+'">'+W(V-B)+'</b><span>평가금</span><b class="'+C(R)+'">'+W(V)+'</b></div>'+rows;
+  box.querySelectorAll('.hd-r').forEach(x=>x.onclick=()=>{{const s=x.dataset.s,o=holdMap(),[a,q]=o[s]||['',''];const na=prompt(s+' 평단($)',a);if(na===null)return;const nq=prompt(s+' 수량(주)',q);if(nq===null)return;
+    const A=parseFloat(na),Q=parseFloat(String(nq).replace(/,/g,''));if(A>0&&Q>0)o[s]=[A,Q];else delete o[s];ls('hold',JSON.stringify(o));holdPaint();if(ls('sync'))updateShared(m=>{{m._hold=o;}});}});}}
 function enAll(){{try{{return JSON.parse(ls('entry')||'{{}}')||{{}};}}catch(e){{return {{}};}}}}  // 내 진입가 {{종목: 가격}}
 const enP=v=>v&&typeof v==='object'?+v.p:+v,enXf=v=>v&&typeof v==='object'&&v.x>=0&&v.x<=1?+v.x:null;  // 저장값: 숫자(가격) 또는 {{p:가격,x:가로 0~1}}
 function enPts(svg){{const p=svg.querySelector('.mk-c');return p?(p.getAttribute('d')||'').replace(/[ML]/g,' ').trim().split(/\\s+/).map(t=>t.split(',').map(Number)).filter(q=>q.length===2).sort((a,b)=>a[0]-b[0]):[];}}
@@ -2162,6 +2176,7 @@ async function loadBoardCharts(){{
     const next=new DOMParser().parseFromString(await response.text(),'text/html');
     const incoming=[...next.querySelectorAll('.tile[data-sym]')];
     if(!next.querySelector('#baravg')||!incoming.length)return false;
+    const fxm=next.querySelector('meta[name=fx]');if(fxm&&+fxm.content)document.querySelector('meta[name=fx]').content=fxm.content;
     const build=next.querySelector('meta[name=build]')?.content;
     if(build&&build!==BUILD){{availableBuild=build;scheduleBoardUpdate();return true;}}
     const current=tileBySym;
@@ -2326,8 +2341,9 @@ function fitBarViewport(){{const h=Math.floor(window.visualViewport?.height||inn
 addEventListener('resize',fitBarViewport);window.visualViewport?.addEventListener('resize',fitBarViewport);
 const barB=document.getElementById('bar');
 function setB(on){{clearRefreshAverageNames();finishBarPress(false);fitBarViewport();document.body.classList.toggle('baronly',on);barB.style.color=on?'var(--low)':'';barB.style.borderColor=on?'var(--low)':'';ls('bar',on?'1':'0');applyBarOrder();paintTab();if(typeof paintHL==='function')paintHL();showVisibleCharts();}}
-function paintTab(){{const k=hapop&&!hapop.hidden?'ha':document.body.classList.contains('baronly')?'bar':'board';ls('screen',k);if(k==='ha'){{const z=document.querySelector('.hz');ls('hm',!z?'':z.classList.contains('hz-m')?'1':'k:'+z.dataset.k);}}document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}}
+function paintTab(){{const k=document.body.classList.contains('holdon')?'hold':hapop&&!hapop.hidden?'ha':document.body.classList.contains('baronly')?'bar':'board';ls('screen',k);if(k==='ha'){{const z=document.querySelector('.hz');ls('hm',!z?'':z.classList.contains('hz-m')?'1':'k:'+z.dataset.k);}}document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}}
 document.querySelector('.tabbar').onclick=e=>{{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('mk-bell')){{bellOpen(b);return;}}const k=b.dataset.k;
+  if(k==='hold'){{if(document.querySelector('.hz'))history.back();if(hapop)hapop.hidden=true;holdShow(true);return;}}holdShow(false);
   if(k==='set'){{openAvgSettings();return;}}
   if(k==='ha'){{if(hapop&&hapop.hidden)document.getElementById('ha').click();if(hapop)refreshHa();paintTab();return;}}  // 하 탭 누를 때마다 새로고침
   if(document.querySelector('.hz'))history.back();  // 큰 창은 popstate 가 닫음
@@ -2336,7 +2352,7 @@ document.querySelector('.tabbar').onclick=e=>{{const b=e.target.closest('button'
 addEventListener('popstate',paintTab);
 const lastScreen=ls('screen');barB.onclick=()=>setB(!document.body.classList.contains('baronly'));setB(ls('bar')==='1');
 // 마지막에 보던 화면(보드·바·하)으로 다시 켜짐
-if(lastScreen==='ha'&&hapop)document.getElementById('ha').click();  // 모델 크게 보던 중이면 그것도
+if(lastScreen==='ha'&&hapop)document.getElementById('ha').click();if(lastScreen==='hold')holdShow(true);  // 모델 크게 보던 중이면 그것도
 document.getElementById('sync').onclick=()=>askSync(true);syncLabel();
 // 노란 테두리: 카드를 두 번 톡톡(더블탭·더블클릭)하면 켜고 끔, 한 번이면 차트 크게. 폰끼리 동기화
 // 테두리는 보드(hl)와 바(hlb)가 따로
