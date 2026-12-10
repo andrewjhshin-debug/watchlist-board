@@ -2014,16 +2014,16 @@ function holdShow(on){{const h=document.getElementById('hold');if(!h)return;h.hi
 function holdPaint(){{const box=document.getElementById('hold');if(!box||box.hidden)return;const h=holdMap(),fx=+document.querySelector('meta[name=fx]').content||0;
   const W=x=>fx?Math.round(x*fx).toLocaleString('ko-KR'):'$'+x.toLocaleString('en-US',{{maximumFractionDigits:2}}),P=r=>(r>=0?'+':'')+r.toLocaleString('en-US',{{minimumFractionDigits:2,maximumFractionDigits:2}})+'%',C=r=>r>=0?'up':'dn';
   const N=(x,d)=>x.toLocaleString('en-US',{{minimumFractionDigits:d,maximumFractionDigits:d}});
-  let B=0,V=0;const it=['SOXL','AXTX'].map(s=>{{const el=tileBySym.get(s),p=el?+el.dataset.p||0:0,pv=el?+el.dataset.pv||p:p,hs=Array.isArray(h[s])?h[s]:[],a=+hs[0]||0,q=+hs[1]||0;B+=a*q;V+=p*q;return {{s,p,pv,a,q}};}});
-  const rows=it.map(({{s,p,pv,a,q}})=>{{const b=a*q,v=p*q,r=b?(v/b-1)*100:0,ch=p-pv,cp=pv?ch/pv*100:0,dc=ch>=0?'up':'dn';
+  let B=0,V=0;const it=['SOXL','AXTX'].map(s=>{{const el=tileBySym.get(s),p=el?+el.dataset.p||0:0,pv=el?+el.dataset.pv||p:p,hs=Array.isArray(h[s])?h[s]:[],a=+hs[0]||0,q=+hs[1]||0,d=String(hs[2]||'').replace(/[^0-9.]/g,'').slice(0,10);B+=a*q;V+=p*q;return {{s,p,pv,a,q,d}};}});
+  const rows=it.map(({{s,p,pv,a,q,d}})=>{{const b=a*q,v=p*q,r=b?(v/b-1)*100:0,ch=p-pv,cp=pv?ch/pv*100:0,dc=ch>=0?'up':'dn';
     return '<div class="hd-r" data-s="'+s+'"><div class="l"><span class="n">'+s+'</span> '+(q?'<span class="'+C(r)+'">'+(r>=0?'+':'')+N(r,2)+'%</span>':'')+'</div>'
       +'<div class="q"><b class="'+dc+'">'+p+'</b><span class="'+dc+'">'+(ch>=0?'▲':'▼')+N(Math.abs(cp),2)+'%</span></div>'
-      +(q?'<div class="t">평단 $'+a+' × '+q.toLocaleString('ko-KR')+'주<div class="kv"><span>투자금</span><b>'+W(b)+'원</b><span>평가금</span><b>'+W(v)+'원</b><span>수익금</span><b class="'+C(r)+'">'+(v>=b?'+':'')+W(v-b)+'원</b></div></div>':'<div class="t"><small>눌러서 평단·수량 입력</small></div>')+'</div>';}}).join('');
+      +(q?'<div class="t"><div class="kv"><span>투자금 <small>$'+a+' × '+q.toLocaleString('ko-KR')+'주'+(d?' ('+d+')':'')+'</small></span><b>'+W(b)+'원</b><span>평가금</span><b>'+W(v)+'원</b><span>수익금</span><b class="'+C(r)+'">'+(v>=b?'+':'')+W(v-b)+'원</b></div></div>':'<div class="t"><small>눌러서 평단·수량 입력</small></div>')+'</div>';}}).join('');
   const R=B?(V/B-1)*100:0;
   const st=document.getElementById('bar-stamp');
   box.innerHTML='<small class="hz-live hd-live">'+(st?st.textContent:'')+'</small><div class="hd-sum"><h4>보유현황</h4><div class="hd-g"><span>수익률</span><b class="'+C(R)+'">'+N(R,2)+'%</b><span>매수금</span><b>'+W(B)+'</b><span>수익금</span><b class="'+C(R)+'">'+W(V-B)+'</b><span>평가금</span><b class="'+C(R)+'">'+W(V)+'</b></div></div>'+rows;
-  box.querySelectorAll('.hd-r').forEach(x=>x.onclick=()=>{{const s=x.dataset.s,o=holdMap(),[a,q]=o[s]||['',''];const na=prompt(s+' 평단($)',a);if(na===null)return;const nq=prompt(s+' 수량(주)',q);if(nq===null)return;
-    const A=parseFloat(na),Q=parseFloat(String(nq).replace(/,/g,''));if(A>0&&Q>0)o[s]=[A,Q];else delete o[s];ls('hold',JSON.stringify(o));holdPaint();if(ls('sync'))updateShared(m=>{{m._hold=o;}});}});}}
+  box.querySelectorAll('.hd-r').forEach(x=>x.onclick=()=>{{const s=x.dataset.s,o=holdMap(),[a,q,d]=o[s]||['','',''];const na=prompt(s+' 평단($)',a);if(na===null)return;const nq=prompt(s+' 수량(주)',q);if(nq===null)return;const nd=prompt(s+' 산 날짜 (예: 26.12.05, 비워도 됨)',d||'');if(nd===null)return;
+    const A=parseFloat(na),Q=parseFloat(String(nq).replace(/,/g,''));if(A>0&&Q>0)o[s]=[A,Q,nd.replace(/[^0-9.]/g,'').slice(0,10)];else delete o[s];ls('hold',JSON.stringify(o));holdPaint();if(ls('sync'))updateShared(m=>{{m._hold=o;}});}});}}
 function enAll(){{try{{return JSON.parse(ls('entry')||'{{}}')||{{}};}}catch(e){{return {{}};}}}}  // 내 진입가 {{종목: 가격}}
 const enP=v=>v&&typeof v==='object'?+v.p:+v,enXf=v=>v&&typeof v==='object'&&v.x>=0&&v.x<=1?+v.x:null;  // 저장값: 숫자(가격) 또는 {{p:가격,x:가로 0~1}}
 function enPts(svg){{const p=svg.querySelector('.mk-c');return p?(p.getAttribute('d')||'').replace(/[ML]/g,' ').trim().split(/\\s+/).map(t=>t.split(',').map(Number)).filter(q=>q.length===2).sort((a,b)=>a[0]-b[0]):[];}}
