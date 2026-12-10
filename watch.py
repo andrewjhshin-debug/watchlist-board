@@ -1210,7 +1210,7 @@ def minsky_html() -> str:
     raw_p.write_text(json.dumps(raw), encoding="utf-8")
     xcache_p.write_text(json.dumps(xcache, ensure_ascii=False), encoding="utf-8")
     bell = html.escape(json.dumps(adj_events(alog, TAG), ensure_ascii=False))
-    return f'<div id="hapop" class="hapop" hidden><div class="mk-pull"></div><button type="button" class="ha-live" onclick="refreshHa()" aria-label="눌러서 새로고침"><span id="ha-stamp"></span></button>{"".join(cells)}<div class="mk-add">+ 종목 고르기</div><div class="mk-fabs"><i class="bell-ev" data-ev="{bell}" hidden></i><button class="mk-fab" type="button">＋ 종목</button></div></div>' if len(cells) > 1 else ""
+    return f'<div id="hapop" class="hapop" hidden><div class="mk-pull"></div>{"".join(cells)}<div class="mk-add">+ 종목 고르기</div><div class="mk-fabs"><i class="bell-ev" data-ev="{bell}" hidden></i><button class="mk-fab" type="button">＋ 종목</button></div></div>' if len(cells) > 1 else ""
 
 
 def render(items: list[dict], errors: list[str], ha: str = "") -> None:
@@ -1295,7 +1295,7 @@ body.day .lv4{{--lv:#d8203f}}body.day .lv3{{--lv:#d9690a}}body.day .lv2{{--lv:#6
 .badge{{margin-left:6px;font-size:10px;background:var(--low);color:#000;padding:1px 4px}}
 .err{{color:var(--up);font-size:12px;padding:0 16px}}
 .tile[data-bar-only]:not(.zoom){{display:none}}
-#bar{{margin-left:6px}}.bar-live{{display:none}}#hapop.hapop{{padding-top:28px!important}}.ha-live{{position:absolute;top:6px;left:10px;font:inherit;font-size:12.5px;color:var(--tgt);background:none;border:0;padding:0 2px 4px;cursor:pointer;font-variant-numeric:tabular-nums}}.ha-live span::before{{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#00ff3c;box-shadow:0 0 5px #00ff3c;vertical-align:1px}}.bar-set{{font:inherit;font-size:12px;color:var(--sub);background:none;border:1px solid var(--edge);border-radius:8px;padding:1px 8px;margin-left:8px;cursor:pointer;vertical-align:1px}}
+#bar{{margin-left:6px}}.bar-live{{display:none}}.hz-live{{display:block;font-size:12.5px;color:var(--tgt);margin-top:2px;cursor:pointer;font-variant-numeric:tabular-nums}}.hz-live::before{{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#00ff3c;box-shadow:0 0 5px #00ff3c;vertical-align:1px}}.bar-set{{font:inherit;font-size:12px;color:var(--sub);background:none;border:1px solid var(--edge);border-radius:8px;padding:1px 8px;margin-left:8px;cursor:pointer;vertical-align:1px}}
 body.baronly{{background:#000;height:calc(100vh - 8px);height:calc(var(--bar-viewport,100dvh) - max(8px,env(safe-area-inset-bottom,0px)));overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto}}body.baronly .note,body.baronly .err{{display:none}}
 body.baronly .bar-live{{display:block;padding:0;font-size:12.5px;line-height:1.2;color:var(--tgt);white-space:nowrap;font-variant-numeric:tabular-nums}}
 body.baronly .grid-wrap{{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);align-content:stretch;min-height:0;gap:clamp(4px,.7dvh,8px);padding-block:clamp(4px,.7dvh,7px)}}
@@ -1660,7 +1660,7 @@ function showPct(){{const a=document.getElementById('avg');if(!a.textContent)ret
   d.innerHTML='<b style="color:'+a.style.color+'">'+a.textContent+'</b>';
   d.onclick=()=>history.back();document.body.appendChild(d);history.pushState({{pop:1}},'');}}
 document.getElementById('ttl').onclick=showPct;
-const hapop=document.getElementById('hapop');setTimeout(()=>{{bellPaint();const h=document.getElementById('ha-stamp'),b=document.getElementById('bar-stamp');if(h&&b&&!h.textContent)h.textContent=b.textContent;}},0);
+const hapop=document.getElementById('hapop');setTimeout(()=>bellPaint(),0);
 document.getElementById('ha').onclick=()=>{{
   if(!hapop)return;
   const hm=ls('hm')||'';
@@ -1705,7 +1705,7 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
   const d=document.createElement('div');d.className='hz hz-b'+(ls('htx')==='0'?' tx-off':'');d.dataset.k=el.dataset.k;
   d.innerHTML='<div class="hz-h">'+el.querySelector('b').outerHTML+'<span>✕</span></div>'+(el.querySelector('.mk-w')?.outerHTML||'')+hzSeq(el)+'<div class="hz-p"></div><small class="hz-s"></small><div class="hz-t"></div><div class="hz-enr"><span class="hz-enw"><span class="hz-enl"></span><span class="hz-zl"></span></span><button class="hz-en" type="button">진입가</button></div><div class="hz-c"></div>'+hzDots(el);
   const tabs=d.querySelector('.hz-t'),chart=d.querySelector('.hz-c'),price=d.querySelector('.hz-p');
-  {{const pr=document.createElement('div');pr.className='hz-pr';price.before(pr);pr.append(price,tabs);}}  // 봉 버튼은 큰 가격 오른쪽 빈자리로(세로 공간 확보)
+  {{const pr=document.createElement('div'),pw=document.createElement('div'),lv=document.createElement('small');pr.className='hz-pr';lv.className='hz-live';lv.textContent=document.getElementById('bar-stamp')?.textContent||'';lv.onclick=e=>{{e.stopPropagation();refreshHa();}};price.before(pr);pw.append(price,lv);pr.append(pw,tabs);}}  // 큰 가격 밑에 실시간 갱신 시각(누르면 새로고침)  // 봉 버튼은 큰 가격 오른쪽 빈자리로(세로 공간 확보)
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
   if(curve){{curve.removeAttribute('style');delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);
     if(el.dataset.iqd&&!ls('iqz1')){{const m=hzzMap();delete m[el.dataset.k];m._t=Date.now();ls('hzz',JSON.stringify(m));ls('iqz1','1');if(ls('sync'))updateShared(x=>{{x._hzz=hzzMap();}});}}  // 인버스는 새로 짠 크기로 한 번 되돌림
@@ -1956,7 +1956,7 @@ document.getElementById('avg-settings-form').addEventListener('submit',e=>{{
 }});
 addEventListener('storage',e=>{{if(e.key===AVG_KEY){{avgGeneration++;avgSymbols=new Set(readAvgSymbols());showAvg();}}}});
 
-const stamp=t=>{{const n=document.getElementById('live');if(n)n.textContent='실시간 '+t;const b=document.getElementById('bar-stamp');if(b)b.textContent='실시간 '+t.slice(0,5)+' 갱신';const h=document.getElementById('ha-stamp');if(h)h.textContent='실시간 '+t.slice(0,5)+' 갱신';}};
+const stamp=t=>{{const n=document.getElementById('live');if(n)n.textContent='실시간 '+t;const b=document.getElementById('bar-stamp');if(b)b.textContent='실시간 '+t.slice(0,5)+' 갱신';document.querySelectorAll('.hz-live').forEach(h=>h.textContent='실시간 '+t.slice(0,5)+' 갱신');}};
 let lastSlot='{datetime.now(KST):%Y%m%d%H%M}';
 async function pollLive(force=false){{if(!force&&document.visibilityState==='hidden')return false;for(let k=force?0:1;k<=6;k++){{const sl=slot(k);if(sl<lastSlot)return false;try{{const r=await fetch(RAW+sl+'.json'+(force?'?t='+Date.now():''),{{cache:'no-store'}});
   if(r.ok){{lastSlot=sl;const j=await r.json();checkBoardVersion(j.b);for(const x in j.q)if(!x.startsWith('upbit:')||Date.now()-upAt>60000)apply(x,j.q[x][0],j.q[x][1]);paintHaLive(j.q);stamp(j.t);return true;}}}}catch(e){{}}}}return false;}}
