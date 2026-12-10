@@ -1706,7 +1706,7 @@ function fitDesktopHaChart(svg){{
 addEventListener('resize',()=>document.querySelectorAll('.hz-b.hz-h1 .hz-c>svg').forEach(fitDesktopHaChart));
 function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차트는 도착하면 연결
   const d=document.createElement('div');d.className='hz hz-b'+(ls('htx')==='0'?' tx-off':'');d.dataset.k=el.dataset.k;
-  d.innerHTML='<div class="hz-h">'+el.querySelector('b').outerHTML+'<span>✕</span></div>'+(el.querySelector('.mk-w')?.outerHTML||'')+hzSeq(el)+'<div class="hz-p"></div><small class="hz-s"></small><div class="hz-t"></div><div class="hz-enr"><span class="hz-enw"><span class="hz-enl"></span><span class="hz-zl"></span></span><button class="hz-en" type="button">진입가</button></div><div class="hz-c"></div>'+hzDots(el);
+  d.innerHTML='<div class="hz-h">'+el.querySelector('b').outerHTML+'<span>✕</span></div>'+(el.querySelector('.mk-w')?.outerHTML||'')+hzSeq(el)+'<div class="hz-p"></div><small class="hz-s"></small><div class="hz-t"></div><div class="hz-enr"><span class="hz-enw"><span class="hz-enl"></span><span class="hz-zl"></span><span class="hz-zl hz-zd"></span></span><button class="hz-en" type="button">진입가</button></div><div class="hz-c"></div>'+hzDots(el);
   const tabs=d.querySelector('.hz-t'),chart=d.querySelector('.hz-c'),price=d.querySelector('.hz-p');
   {{const pr=document.createElement('div'),pw=document.createElement('div'),lv=document.createElement('small');pr.className='hz-pr';lv.className='hz-live';lv.textContent=document.getElementById('bar-stamp')?.textContent||'';lv.onclick=e=>{{e.stopPropagation();refreshHa();}};price.before(pr);pw.append(price,lv);pr.append(pw,tabs);}}  // 큰 가격 밑에 실시간 갱신 시각(누르면 새로고침)  // 봉 버튼은 큰 가격 오른쪽 빈자리로(세로 공간 확보)
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
@@ -2067,7 +2067,7 @@ function iqTxt(c){{const q=(c.dataset.iqp||'').split(',').map(Number),v=parseFlo
 function paintEnAll(){{if(!hapop)return;const cells=[...hapop.querySelectorAll('.mk[data-s]')];cells.forEach(c=>{{const v=c.querySelector('svg[data-py]');if(v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');}}}});
   document.querySelectorAll('.hz').forEach(d=>{{const c=cells.find(x=>x.dataset.k===d.dataset.k),v=d.querySelector('.hz-c svg[data-py]');if(c&&v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');requestAnimationFrame(()=>enFit(v));}}
     const l=d.querySelector('.hz-enl');if(l)l.textContent=v?.dataset.en||c?.querySelector('svg[data-py]')?.dataset.en||'';
-    const zl=d.querySelector('.hz-zl');if(zl)zl.textContent=(c&&iqTxt(c))||c?.querySelector('.mk-gp')?.textContent||'';}});}}
+    const zl=d.querySelector('.hz-zl');if(zl)zl.textContent=(c&&iqTxt(c))||c?.querySelector('.mk-gp')?.textContent||'';const zd=d.querySelector('.hz-zd');if(zd)zd.textContent=d.querySelector('.hz-dd .dd-t')?.textContent||'';}});}}
 function hzStretch(v,k){{if(!v||v.dataset.st)return;const vb=v.getAttribute('viewBox').split(' ').map(Number),mid=vb[1]+vb[3]/2,Y=y=>mid+(y-mid)*k;v.dataset.st='1';  // 확대 화면: 위아래로 늘려 글자 자리 확보
   v.querySelectorAll('path').forEach(p=>p.setAttribute('d',(p.getAttribute('d')||'').replace(/([ML])\\s*([\\d.-]+),([\\d.-]+)/g,(m,c,x,y)=>c+x+','+Y(+y).toFixed(1))));
   v.querySelectorAll('circle').forEach(c=>c.setAttribute('cy',Y(+c.getAttribute('cy')).toFixed(1)));
