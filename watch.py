@@ -1836,7 +1836,7 @@ async function refreshHa(quiet){{
     if(nh){{const keep=new Set();  // 칸을 제자리에서 하나씩 바꿔 끼움 → 깜빡임·순서 흔들림 없음
       [...nh.querySelectorAll('.mk')].forEach(n=>{{const k=n.dataset.k,o=k?[...hapop.querySelectorAll('.mk[data-k]')].find(c=>c.dataset.k===k):hapop.querySelector('.mk:not([data-k])');
         if(o)o.replaceWith(n);else hapop.insertBefore(n,hapop.querySelector('.mk-add'));keep.add(n);}});
-      hapop.querySelectorAll('.mk').forEach(c=>{{if(!keep.has(c))c.remove();}});paintHaHL();pollLive(true);}}
+      hapop.querySelectorAll('.mk').forEach(c=>{{if(!keep.has(c))c.remove();}});paintHaHL();holdPaint();pollLive(true);}}
     if(!quiet)showRefreshToast(nh?'새로고침했습니다':'새로고침하지 못했습니다');}}catch(e){{if(!quiet)showRefreshToast('새로고침하지 못했습니다');}}}}
 // 하 화면: 맨 위에서 아래로 당겼다 놓으면 새로고침
 if(hapop){{const pullEl=hapop.querySelector('.mk-pull');let pull=null;
@@ -2014,7 +2014,7 @@ function holdShow(on){{const h=document.getElementById('hold');if(!h)return;h.hi
 function holdPaint(){{const box=document.getElementById('hold');if(!box||box.hidden)return;const h=holdMap(),fx=+document.querySelector('meta[name=fx]').content||0;
   const W=x=>fx?Math.round(x*fx).toLocaleString('ko-KR'):'$'+x.toLocaleString('en-US',{{maximumFractionDigits:2}}),P=r=>(r>=0?'+':'')+r.toLocaleString('en-US',{{minimumFractionDigits:2,maximumFractionDigits:2}})+'%',C=r=>r>=0?'up':'dn';
   const N=(x,d)=>x.toLocaleString('en-US',{{minimumFractionDigits:d,maximumFractionDigits:d}});
-  let B=0,V=0;const it=['SOXL','AXTX'].map(s=>{{const el=tileBySym.get(s),p=el?+el.dataset.p||0:0,pv=el?+el.dataset.pv||p:p,hs=Array.isArray(h[s])?h[s]:[],a=+hs[0]||0,q=+hs[1]||0,d=String(hs[2]||'').replace(/[^0-9.]/g,'').slice(0,10);B+=a*q;V+=p*q;return {{s,p,pv,a,q,d}};}});
+  let B=0,V=0;const it=['SOXL','AXTX'].map(s=>{{const el=tileBySym.get(s),p=el?+el.dataset.p||0:0,pv=el?+el.dataset.pv||p:p,hs=Array.isArray(h[s])?h[s]:[],a=+hs[0]||0,q=+hs[1]||0,d=(document.querySelector('#hapop .mk[data-s="'+s+'"] .mk-zz tspan')?.textContent||'').replace(/[^0-9.]/g,'');B+=a*q;V+=p*q;return {{s,p,pv,a,q,d}};}});
   const rows=it.map(({{s,p,pv,a,q,d}})=>{{const b=a*q,v=p*q,r=b?(v/b-1)*100:0,ch=p-pv,cp=pv?ch/pv*100:0,dc=ch>=0?'up':'dn';
     return '<div class="hd-r" data-s="'+s+'"><div class="l"><span class="n">'+s+'</span> '+(q?'<span class="'+C(r)+'">'+(r>=0?'+':'')+N(r,2)+'%</span>':'')+'</div>'
       +'<div class="q"><b class="'+dc+'">'+N(p,p<1?4:2)+'</b><span class="'+dc+'">'+(ch>=0?'▲':'▼')+N(Math.abs(cp),2)+'%</span></div>'
@@ -2024,11 +2024,11 @@ function holdPaint(){{const box=document.getElementById('hold');if(!box||box.hid
   box.innerHTML='<small class="hz-live hd-live">'+(st?st.textContent:'')+'</small><div class="hd-sum"><h4>보유현황</h4><div class="hd-g"><span>수익률</span><b class="'+C(R)+'">'+N(R,2)+'%</b><span>매수금</span><b>'+W(B)+'</b><span>수익금</span><b class="'+C(R)+'">'+W(V-B)+'</b><span>평가금</span><b class="'+C(R)+'">'+W(V)+'</b></div></div>'+rows;
   box.querySelectorAll('.hd-r').forEach(x=>x.onclick=()=>holdEdit(x.dataset.s));}}
 function holdEdit(s){{const o=holdMap(),hs=Array.isArray(o[s])?o[s]:[],fx=+document.querySelector('meta[name=fx]').content||0,sh=document.createElement('div');sh.className='hd-ed';  // 수정 창: 연월·평단·보유주수 한 번에
-  sh.innerHTML='<div class="hd-sh"><h3>'+s+' 수정</h3><label>연월<input name="d" inputmode="decimal" placeholder="26.12"></label><label>평단($)<input name="a" inputmode="decimal"></label><label>보유주수<input name="q" inputmode="numeric"></label><div class="hd-x"></div><div class="hd-b"><button type="button" class="c">취소</button><button type="button" class="s">저장</button></div></div>';
-  const I=n=>sh.querySelector('input[name='+n+']'),num=v=>parseFloat(String(v).replace(/,/g,''));I('d').value=String(hs[2]||'');I('a').value=hs[0]||'';I('q').value=hs[1]?(+hs[1]).toLocaleString('ko-KR'):'';
+  sh.innerHTML='<div class="hd-sh"><h3>'+s+' 수정</h3><label>평단($)<input name="a" inputmode="decimal"></label><label>보유주수<input name="q" inputmode="numeric"></label><div class="hd-x"></div><div class="hd-b"><button type="button" class="c">취소</button><button type="button" class="s">저장</button></div></div>';
+  const I=n=>sh.querySelector('input[name='+n+']'),num=v=>parseFloat(String(v).replace(/,/g,''));I('a').value=hs[0]||'';I('q').value=hs[1]?(+hs[1]).toLocaleString('ko-KR'):'';
   const upd=()=>{{const b=num(I('a').value)*num(I('q').value);sh.querySelector('.hd-x').textContent=b>0?'투자금 '+(fx?Math.round(b*fx).toLocaleString('ko-KR')+'원':'$'+b.toLocaleString('en-US')):'';}};upd();
   sh.oninput=upd;const close=()=>sh.remove();sh.onclick=e=>{{if(e.target===sh||e.target.classList.contains('c'))close();}};
-  sh.querySelector('.s').onclick=()=>{{const A=num(I('a').value),Q=num(I('q').value),D=I('d').value.replace(/[^0-9.]/g,'').slice(0,10),m=holdMap();if(A>0&&Q>0)m[s]=[A,Q,D];else delete m[s];
+  sh.querySelector('.s').onclick=()=>{{const A=num(I('a').value),Q=num(I('q').value),m=holdMap();if(A>0&&Q>0)m[s]=[A,Q];else delete m[s];
     ls('hold',JSON.stringify(m));close();holdPaint();if(ls('sync'))updateShared(x=>{{x._hold=m;}});}};
   document.body.appendChild(sh);}}
 function enAll(){{try{{return JSON.parse(ls('entry')||'{{}}')||{{}};}}catch(e){{return {{}};}}}}  // 내 진입가 {{종목: 가격}}
@@ -2356,7 +2356,7 @@ function setB(on){{clearRefreshAverageNames();finishBarPress(false);fitBarViewpo
 function paintTab(){{const k=document.body.classList.contains('holdon')?'hold':hapop&&!hapop.hidden?'ha':document.body.classList.contains('baronly')?'bar':'board';ls('screen',k);if(k==='ha'){{const z=document.querySelector('.hz');ls('hm',!z?'':z.classList.contains('hz-m')?'1':'k:'+z.dataset.k);}}document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}}
 document.querySelector('.tabbar').onclick=e=>{{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('mk-bell')){{bellOpen(b);return;}}document.querySelector('.bell-p')?.remove();const k=b.dataset.k;
   if(k==='hold'){{const was=document.body.classList.contains('holdon');if(document.querySelector('.hz'))history.back();if(hapop)hapop.hidden=true;holdShow(true);
-    Promise.allSettled([pollLive(true),refreshCharts()]).then(r=>{{holdPaint();if(was)showRefreshToast(r.some(x=>x.status==='fulfilled'&&x.value)?'새로고침했습니다':'새로고침하지 못했습니다');}});return;}}holdShow(false);  // 보유 탭 누를 때마다 새로고침
+    Promise.allSettled([pollLive(true),refreshCharts(),refreshHa(true)]).then(r=>{{holdPaint();if(was)showRefreshToast(r.some(x=>x.status==='fulfilled'&&x.value)?'새로고침했습니다':'새로고침하지 못했습니다');}});return;}}holdShow(false);  // 보유 탭 누를 때마다 새로고침
   if(k==='set'){{openAvgSettings();return;}}
   if(k==='ha'){{const was=hapop&&!hapop.hidden;if(hapop&&hapop.hidden)document.getElementById('ha').click();if(hapop)refreshHa(!was);paintTab();return;}}  // 하 탭 누를 때마다 새로고침
   if(document.querySelector('.hz'))history.back();  // 큰 창은 popstate 가 닫음
