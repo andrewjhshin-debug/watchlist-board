@@ -1742,7 +1742,7 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
     if(button){{ls('hz-v',button.dataset.v);show(button.dataset.v);}}
   }};
   d.onclick=()=>{{if(Date.now()<haSkip)return;if(d.classList.contains('mk-zoomed')){{setHaZoom(d,1,0,0);saveHzZoom(d);return;}}history.back();}};  // 확대 중이면 원래 크기, 아니면 닫기
-  document.body.appendChild(d);history.pushState({{pop:1}},'');ls('hm','k:'+el.dataset.k);
+  document.body.appendChild(d);history.pushState({{pop:1}},'');ls('hm','k:'+el.dataset.k);if(curve&&!el.dataset.iqd)requestAnimationFrame(()=>hzFill(curve));
   price.textContent=views.last||tileBySym.get(el.dataset.s)?.querySelector('.price').textContent||npV(el.querySelector('.mk-np'))?.textContent||'';
   paintTabs();
   if(keys().length)show(keys().includes(preferred)?preferred:keys()[0]);
@@ -2029,10 +2029,10 @@ function holdEdit(s){{const o=holdMap(),hs=Array.isArray(o[s])?o[s]:[],fx=+docum
   const I=n=>sh.querySelector('input[name='+n+']'),num=v=>parseFloat(String(v).replace(/,/g,''));I('a').value=hs[0]||'';I('q').value=hs[1]?(+hs[1]).toLocaleString('ko-KR'):'';
   I('m').checked=!!hs[3];I('d').value=(hs[3]&&hs[2])||holdYm(s);I('d').disabled=!I('m').checked;I('m').onchange=()=>{{I('d').disabled=!I('m').checked;if(!I('m').checked)I('d').value=holdYm(s);}};
   const upd=()=>{{const b=num(I('a').value)*num(I('q').value);sh.querySelector('.hd-x').textContent=b>0?'투자금 '+(fx?Math.round(b*fx).toLocaleString('ko-KR')+'원':'$'+b.toLocaleString('en-US')):'';}};upd();
-  sh.oninput=upd;const close=()=>sh.remove();sh.onclick=e=>{{if(e.target===sh||e.target.classList.contains('c'))close();}};
+  sh.oninput=upd;const onPop=()=>{{sh.remove();removeEventListener('popstate',onPop);}},close=()=>{{if(!sh.isConnected)return;onPop();history.back();}};  // 폰 뒤로가기 = 창 닫기sh.onclick=e=>{{if(e.target===sh||e.target.classList.contains('c'))close();}};
   sh.querySelector('.s').onclick=()=>{{const A=num(I('a').value),Q=num(I('q').value),m=holdMap();const D=I('m').checked?I('d').value.replace(/[^0-9.]/g,'').slice(0,8):'';if(A>0&&Q>0)m[s]=D?[A,Q,D,1]:[A,Q];else delete m[s];
     ls('hold',JSON.stringify(m));close();holdPaint();if(ls('sync'))updateShared(x=>{{x._hold=m;}});}};
-  document.body.appendChild(sh);}}
+  document.body.appendChild(sh);history.pushState({{hd:1}},'');addEventListener('popstate',onPop);}}
 function enAll(){{try{{return JSON.parse(ls('entry')||'{{}}')||{{}};}}catch(e){{return {{}};}}}}  // 내 진입가 {{종목: 가격}}
 const enP=v=>v&&typeof v==='object'?+v.p:+v,enXf=v=>v&&typeof v==='object'&&v.x>=0&&v.x<=1?+v.x:null;  // 저장값: 숫자(가격) 또는 {{p:가격,x:가로 0~1}}
 function enPts(svg){{const p=svg.querySelector('.mk-c');return p?(p.getAttribute('d')||'').replace(/[ML]/g,' ').trim().split(/\\s+/).map(t=>t.split(',').map(Number)).filter(q=>q.length===2).sort((a,b)=>a[0]-b[0]):[];}}
@@ -2068,7 +2068,9 @@ function paintEnAll(){{if(!hapop)return;const cells=[...hapop.querySelectorAll('
   document.querySelectorAll('.hz').forEach(d=>{{const c=cells.find(x=>x.dataset.k===d.dataset.k),v=d.querySelector('.hz-c svg[data-py]');if(c&&v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');requestAnimationFrame(()=>enFit(v));}}
     const l=d.querySelector('.hz-enl');if(l)l.textContent=v?.dataset.en||c?.querySelector('svg[data-py]')?.dataset.en||'';
     const zl=d.querySelector('.hz-zl');if(zl)zl.textContent=(c&&iqTxt(c))||c?.querySelector('.mk-gp')?.textContent||'';const zd=d.querySelector('.hz-zd');if(zd)zd.textContent=d.querySelector('.hz-dd .dd-t')?.textContent||'';}});}}
-function hzStretch(v,k){{if(!v||v.dataset.st)return;const vb=v.getAttribute('viewBox').split(' ').map(Number),mid=vb[1]+vb[3]/2,Y=y=>mid+(y-mid)*k;v.dataset.st='1';  // 확대 화면: 위아래로 늘려 글자 자리 확보
+function hzFill(v){{if(!v.isConnected)return;const b=v.getBoundingClientRect(),vb=v.viewBox.baseVal;if(!b.width||!vb.width)return;  // 확대 화면: 남는 세로 공간만큼 곡선을 위아래로 더 늘림
+  const want=vb.width*b.height/b.width;if(want<vb.height*1.04)return;delete v.dataset.st;hzStretch(v,want/vb.height,1);requestAnimationFrame(()=>placeNps([v.closest('.hz-c')]));}}
+function hzStretch(v,k,np){{if(!v||v.dataset.st)return;const vb=v.getAttribute('viewBox').split(' ').map(Number),mid=vb[1]+vb[3]/2,Y=y=>mid+(y-mid)*k;v.dataset.st='1';  // 확대 화면: 위아래로 늘려 글자 자리 확보
   v.querySelectorAll('path').forEach(p=>p.setAttribute('d',(p.getAttribute('d')||'').replace(/([ML])\\s*([\\d.-]+),([\\d.-]+)/g,(m,c,x,y)=>c+x+','+Y(+y).toFixed(1))));
   v.querySelectorAll('circle').forEach(c=>c.setAttribute('cy',Y(+c.getAttribute('cy')).toFixed(1)));
   v.querySelectorAll('line').forEach(l=>{{l.setAttribute('y1',Y(+l.getAttribute('y1')).toFixed(1));l.setAttribute('y2',Y(+l.getAttribute('y2')).toFixed(1));}});
@@ -2081,7 +2083,7 @@ function hzStretch(v,k){{if(!v||v.dataset.st)return;const vb=v.getAttribute('vie
     v.querySelectorAll('circle').forEach(c=>c.setAttribute('cx',X(+c.getAttribute('cx')).toFixed(1)));
     v.querySelectorAll('text,tspan[x]').forEach(t=>{{const x=parseFloat(t.getAttribute('x'));if(!isNaN(x)&&Math.abs(x-(W-3))>.5)t.setAttribute('x',Math.max(3,X(x)).toFixed(1));}});
     v.querySelectorAll('line').forEach(l=>{{let x1=+l.getAttribute('x1'),y1=+l.getAttribute('y1');const x2=+l.getAttribute('x2'),y2=+l.getAttribute('y2');if(x1<x0&&x2>x1){{y1+=(y2-y1)*(x0-x1)/(x2-x1);x1=x0;}}l.setAttribute('x1',X(x1).toFixed(1));l.setAttribute('y1',y1.toFixed(1));l.setAttribute('x2',X(x2).toFixed(1));}});if(pk)pk.setAttribute('x',(+pd.getAttribute('cx')-8).toFixed(1));}}
-  const xt=iq?8:0;v.setAttribute('viewBox',vb[0]+' '+(Y(vb[1])-26-xt).toFixed(1)+' '+vb[2]+' '+(vb[3]*k+54+xt).toFixed(1));}}
+  const xt=np?0:iq?8:0,pt=np?0:26,pb=np?0:54;v.setAttribute('viewBox',vb[0]+' '+(Y(vb[1])-pt-xt).toFixed(1)+' '+vb[2]+' '+(vb[3]*k+pb+xt).toFixed(1));}}  // np: 여백 더하지 않고 늘리기만
 function enSave(sym,n,xf){{const m=enAll();if(xf===undefined&&enXf(m[sym])!==null)xf=enXf(m[sym]);if(n>0)m[sym]=xf===undefined||xf===null?n:{{p:n,x:+xf.toFixed(4)}};else delete m[sym];m._t=Date.now();ls('entry',JSON.stringify(m));paintEnAll();updateShared(r=>{{r._entry=enAll();}});}}
 function enAsk(d,preset){{const c=hapop&&[...hapop.querySelectorAll('.mk[data-s]')].find(x=>x.dataset.k===d.dataset.k);if(!c)return;
   const sym=c.dataset.s,cur=enP(enAll()[sym]),t0=Date.now(),box=document.createElement('div');box.className='en-dlg';
