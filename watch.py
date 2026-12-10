@@ -905,7 +905,7 @@ def adj_events(alog, tag, days=21):
             ch = pb[1] / pa[1] - 1
             dm = (int(pb[2][:2]) - int(pa[2][:2])) * 12 + int(pb[2][3:]) - int(pa[2][3:])
             if abs(ch) >= .10 or abs(dm) >= 2:  # 자잘한 건 빼고: 10% 넘게 또는 두 달 넘게
-                out.append((b, f"{name} " + " · ".join(x for x in ((f"좌절 {f(sym, pa[1])}→{f(sym, pb[1])}({ch * 100:+.0f}%)" if abs(ch) >= .01 else ""), (f"시기 {pa[2]}→{pb[2]}" if dm else "")) if x)))
+                out.append((b, sym, f"{name} " + " · ".join(x for x in ((f"좌절 {f(sym, pa[1])}→{f(sym, pb[1])}({ch * 100:+.0f}%)" if abs(ch) >= .01 else ""), (f"시기 {pa[2]}→{pb[2]}" if dm else "")) if x)))
     return sorted(out, reverse=True)[:40]
 
 
@@ -1766,7 +1766,7 @@ var haLastQ=null;  // var: 아래 순서 적용(applyHa→paintHaHL)이 먼저 �
 function haList(k){{try{{return JSON.parse(ls(k)||'[]');}}catch(e){{return [];}}}}
 function paintHaHL(){{let h=[];try{{h=JSON.parse(ls('hlha')||'[]');}}catch(e){{}}const zm=haZoomMap(),on=haList('ha-on'),off=haList('ha-off');
   hapop?.querySelectorAll('.mk[data-k]').forEach(c=>{{if(!c.querySelector('.mk-x')){{const x=document.createElement('button');x.type='button';x.className='mk-x';x.setAttribute('aria-label',c.dataset.k+' 빼기');x.textContent='×';c.appendChild(x);}}
-    c.classList.toggle('mk-off',c.dataset.x?!on.includes(c.dataset.k):off.includes(c.dataset.k));c.classList.toggle('mk-hl',h.includes(c.dataset.k));const v=zm[c.dataset.k];if(v)setHaZoom(c,...v);else if(c.classList.contains('mk-zoomed'))setHaZoom(c,1,0,0);}});if(haLastQ)paintHaLive(haLastQ);else placeNps(haShown());}}
+    c.classList.toggle('mk-off',c.dataset.x?!on.includes(c.dataset.k):off.includes(c.dataset.k));c.classList.toggle('mk-hl',h.includes(c.dataset.k));const v=zm[c.dataset.k];if(v)setHaZoom(c,...v);else if(c.classList.contains('mk-zoomed'))setHaZoom(c,1,0,0);}});if(haLastQ)paintHaLive(haLastQ);else placeNps(haShown());bellPaint();}}
 var haSortM=0,haBase=null;
 function haPut(ks){{const cs=[...hapop.querySelectorAll('.mk[data-k]')];hapop.append(...ks.map(k=>cs.find(c=>c.dataset.k===k)).filter(Boolean));const ad=hapop.querySelector('.mk-add');if(ad)hapop.append(ad);}}
 function haSort(m){{if(!hapop)return;const cs=[...hapop.querySelectorAll('.mk[data-k]')],was=haSortM;haSortM=m==null?(was+1)%3:m;
@@ -1998,9 +1998,10 @@ document.addEventListener('click',e=>{{const z=e.target.closest('.hz .zz-pm,.hz-
   const nm=d.querySelector('.mk-n');if(!nm||z.classList.contains('hz-rp'))return;o=document.createElement('div');o.className='mk-rp hz-rp';
   o.textContent='일치율 '+nm.dataset.r+'%'+(nm.dataset.chg?'\\n'+nm.dataset.chg:'')+(nm.dataset.why?'\\n\\n근거: '+nm.dataset.why:'')+(nm.dataset.sc?'\\n'+nm.dataset.sc:'');d.appendChild(o);}},true);  // 확대 화면: 좌절 숫자(±) 누르면 근거
 function bellSeen(){{return ls('bellT')||'';}}
-function bellPaint(){{const b=document.querySelector('.mk-bell');if(!b)return;let ev=[];try{{ev=JSON.parse(b.dataset.ev||'[]');}}catch(e){{}}const n=ev.filter(x=>x[0]>bellSeen()).length;b.querySelector('i').textContent=n?String(n):'';}}
-function bellOpen(b){{const old=document.querySelector('.bell-p');if(old){{old.remove();return;}}let ev=[];try{{ev=JSON.parse(b.dataset.ev||'[]');}}catch(e){{}}const seen=bellSeen(),p=document.createElement('div');p.className='bell-p';
-  p.innerHTML=ev.length?ev.map(x=>'<div'+(x[0]>seen?' class="nw"':'')+'><b>'+x[0].slice(5)+'</b>'+x[1].replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+'</div>').join(''):'최근 3주 동안 크게 바뀐 것 없음';
+function bellEv(b){{let ev=[];try{{ev=JSON.parse(b.dataset.ev||'[]');}}catch(e){{}}const on=new Set([...document.querySelectorAll('#hapop .mk[data-s]:not(.mk-off)')].map(c=>c.dataset.s));return ev.filter(x=>on.has(x[1])).map(x=>[x[0],x[2]]);}}  // 하 화면에 켜 둔 종목만
+function bellPaint(){{const b=document.querySelector('.mk-bell');if(!b)return;const ev=bellEv(b);const n=ev.filter(x=>x[0]>bellSeen()).length;b.querySelector('i').textContent=n?String(n):'';}}
+function bellOpen(b){{const old=document.querySelector('.bell-p');if(old){{old.remove();return;}}const ev=bellEv(b);const seen=bellSeen(),p=document.createElement('div');p.className='bell-p';
+  p.innerHTML=ev.length?ev.map(x=>'<div'+(x[0]>seen?' class="nw"':'')+'><b>'+x[0].slice(5)+'</b>'+x[1].replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+'</div>').join(''):'켜 둔 종목은 최근 3주 동안 크게 바뀐 것 없음';
   p.onclick=()=>p.remove();document.body.appendChild(p);if(ev.length&&ev[0][0]>seen){{ls('bellT',ev[0][0]);bellPaint();if(ls('sync'))updateShared(x=>{{x._bellT=ev[0][0];}});}}}}
 function enAll(){{try{{return JSON.parse(ls('entry')||'{{}}')||{{}};}}catch(e){{return {{}};}}}}  // 내 진입가 {{종목: 가격}}
 const enP=v=>v&&typeof v==='object'?+v.p:+v,enXf=v=>v&&typeof v==='object'&&v.x>=0&&v.x<=1?+v.x:null;  // 저장값: 숫자(가격) 또는 {{p:가격,x:가로 0~1}}
