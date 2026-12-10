@@ -2354,7 +2354,7 @@ addEventListener('resize',fitBarViewport);window.visualViewport?.addEventListene
 const barB=document.getElementById('bar');
 function setB(on){{clearRefreshAverageNames();finishBarPress(false);fitBarViewport();document.body.classList.toggle('baronly',on);barB.style.color=on?'var(--low)':'';barB.style.borderColor=on?'var(--low)':'';ls('bar',on?'1':'0');applyBarOrder();paintTab();if(typeof paintHL==='function')paintHL();showVisibleCharts();}}
 function paintTab(){{const k=document.body.classList.contains('holdon')?'hold':hapop&&!hapop.hidden?'ha':document.body.classList.contains('baronly')?'bar':'board';ls('screen',k);if(k==='ha'){{const z=document.querySelector('.hz');ls('hm',!z?'':z.classList.contains('hz-m')?'1':'k:'+z.dataset.k);}}document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}}
-document.querySelector('.tabbar').onclick=e=>{{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('mk-bell')){{bellOpen(b);return;}}const k=b.dataset.k;
+document.querySelector('.tabbar').onclick=e=>{{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('mk-bell')){{bellOpen(b);return;}}document.querySelector('.bell-p')?.remove();const k=b.dataset.k;
   if(k==='hold'){{if(document.querySelector('.hz'))history.back();if(hapop)hapop.hidden=true;holdShow(true);
     Promise.allSettled([pollLive(true),refreshCharts()]).then(r=>{{holdPaint();showRefreshToast(r.some(x=>x.status==='fulfilled'&&x.value)?'새로고침했습니다':'새로고침하지 못했습니다');}});return;}}holdShow(false);  // 보유 탭 누를 때마다 새로고침
   if(k==='set'){{openAvgSettings();return;}}
