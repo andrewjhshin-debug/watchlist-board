@@ -2017,11 +2017,11 @@ function holdPaint(){{const box=document.getElementById('hold');if(!box||box.hid
   let B=0,V=0;const it=['SOXL','AXTX'].map(s=>{{const el=tileBySym.get(s),p=el?+el.dataset.p||0:0,pv=el?+el.dataset.pv||p:p,[a,q]=h[s]||[0,0];B+=a*q;V+=p*q;return {{s,p,pv,a,q}};}});
   const rows=it.map(({{s,p,pv,a,q}})=>{{const b=a*q,v=p*q,r=b?(v/b-1)*100:0,ch=p-pv,cp=pv?ch/pv*100:0,dc=ch>=0?'up':'dn';
     return '<div class="hd-r" data-s="'+s+'"><div class="l"><div class="n">'+s+'</div>'+(q?'<span class="'+C(r)+'">'+N(r,2)+'%</span><br>'+N(V?v/V*100:0,2)+'%':'<small>눌러서 평단·수량 입력</small>')+'</div>'
-      +'<div class="m">'+(q?'<span class="'+C(r)+'">'+N(v-b,2)+'</span><br>'+N(v,2):'')+'</div>'
-      +'<div class="q"><b class="'+dc+'">'+p+'</b>'+(q&&fx?Math.round(v*fx).toLocaleString('ko-KR'):'')+'</div>'
+      +'<div class="m">'+(q?'<span class="'+C(r)+'">'+W(v-b)+'</span><br>'+W(v):'')+'</div>'
+      +'<div class="q"><b class="'+dc+'">'+p+'</b></div>'
       +'<div class="c '+dc+'">'+N(Math.abs(ch),ch&&Math.abs(ch)<1?4:2)+'<br>'+(ch>=0?'▲ ':'▼ ')+N(Math.abs(cp),2)+'%</div></div>';}}).join('');
   const R=B?(V/B-1)*100:0;
-  box.innerHTML='<div class="hd-sum"><h4>보유현황(KRW)<small>직접입력</small></h4><div class="hd-g"><span>수익률</span><b class="'+C(R)+'">'+N(R,2)+'%</b><span>매수금</span><b>'+W(B)+'</b><span>수익금</span><b class="'+C(R)+'">'+W(V-B)+'</b><span>평가금</span><b class="'+C(R)+'">'+W(V)+'</b></div></div>'+rows;
+  box.innerHTML='<div class="hd-sum"><h4>보유현황</h4><div class="hd-g"><span>수익률</span><b class="'+C(R)+'">'+N(R,2)+'%</b><span>매수금</span><b>'+W(B)+'</b><span>수익금</span><b class="'+C(R)+'">'+W(V-B)+'</b><span>평가금</span><b class="'+C(R)+'">'+W(V)+'</b></div></div>'+rows;
   box.querySelectorAll('.hd-r').forEach(x=>x.onclick=()=>{{const s=x.dataset.s,o=holdMap(),[a,q]=o[s]||['',''];const na=prompt(s+' 평단($)',a);if(na===null)return;const nq=prompt(s+' 수량(주)',q);if(nq===null)return;
     const A=parseFloat(na),Q=parseFloat(String(nq).replace(/,/g,''));if(A>0&&Q>0)o[s]=[A,Q];else delete o[s];ls('hold',JSON.stringify(o));holdPaint();if(ls('sync'))updateShared(m=>{{m._hold=o;}});}});}}
 function enAll(){{try{{return JSON.parse(ls('entry')||'{{}}')||{{}};}}catch(e){{return {{}};}}}}  // 내 진입가 {{종목: 가격}}
