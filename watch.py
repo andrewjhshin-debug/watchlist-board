@@ -1829,7 +1829,7 @@ function haMig(o){{if(ls('ha-mig1')||!hapop)return o;const dom=[...hapop.querySe
 try{{applyHa(haMig(JSON.parse(ls('ha-order')||'null')));}}catch(e){{}}
 function setHv(v){{if(!hapop)return;hapop.dataset.hv=v;ls('ha-v',v);}}
 setHv(ls('ha-v')||'주');
-async function refreshHa(){{
+async function refreshHa(quiet){{
   loadHaCharts(true);
   try{{const url=new URL(location.href);url.searchParams.set('_refresh',Date.now());
     const doc=new DOMParser().parseFromString(await (await fetch(url,{{cache:'no-store'}})).text(),'text/html'),nh=doc.getElementById('hapop');
@@ -1837,7 +1837,7 @@ async function refreshHa(){{
       [...nh.querySelectorAll('.mk')].forEach(n=>{{const k=n.dataset.k,o=k?[...hapop.querySelectorAll('.mk[data-k]')].find(c=>c.dataset.k===k):hapop.querySelector('.mk:not([data-k])');
         if(o)o.replaceWith(n);else hapop.insertBefore(n,hapop.querySelector('.mk-add'));keep.add(n);}});
       hapop.querySelectorAll('.mk').forEach(c=>{{if(!keep.has(c))c.remove();}});paintHaHL();pollLive(true);}}
-    showRefreshToast(nh?'새로고침했습니다':'새로고침하지 못했습니다');}}catch(e){{showRefreshToast('새로고침하지 못했습니다');}}}}
+    if(!quiet)showRefreshToast(nh?'새로고침했습니다':'새로고침하지 못했습니다');}}catch(e){{if(!quiet)showRefreshToast('새로고침하지 못했습니다');}}}}
 // 하 화면: 맨 위에서 아래로 당겼다 놓으면 새로고침
 if(hapop){{const pullEl=hapop.querySelector('.mk-pull');let pull=null;
   hapop.addEventListener('touchstart',e=>{{pull=hapop.scrollTop<=0&&!haP?.active?{{y:e.touches[0].clientY,d:0}}:null;}},{{passive:true}});
@@ -2355,10 +2355,10 @@ const barB=document.getElementById('bar');
 function setB(on){{clearRefreshAverageNames();finishBarPress(false);fitBarViewport();document.body.classList.toggle('baronly',on);barB.style.color=on?'var(--low)':'';barB.style.borderColor=on?'var(--low)':'';ls('bar',on?'1':'0');applyBarOrder();paintTab();if(typeof paintHL==='function')paintHL();showVisibleCharts();}}
 function paintTab(){{const k=document.body.classList.contains('holdon')?'hold':hapop&&!hapop.hidden?'ha':document.body.classList.contains('baronly')?'bar':'board';ls('screen',k);if(k==='ha'){{const z=document.querySelector('.hz');ls('hm',!z?'':z.classList.contains('hz-m')?'1':'k:'+z.dataset.k);}}document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}}
 document.querySelector('.tabbar').onclick=e=>{{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('mk-bell')){{bellOpen(b);return;}}document.querySelector('.bell-p')?.remove();const k=b.dataset.k;
-  if(k==='hold'){{if(document.querySelector('.hz'))history.back();if(hapop)hapop.hidden=true;holdShow(true);
-    Promise.allSettled([pollLive(true),refreshCharts()]).then(r=>{{holdPaint();showRefreshToast(r.some(x=>x.status==='fulfilled'&&x.value)?'새로고침했습니다':'새로고침하지 못했습니다');}});return;}}holdShow(false);  // 보유 탭 누를 때마다 새로고침
+  if(k==='hold'){{const was=document.body.classList.contains('holdon');if(document.querySelector('.hz'))history.back();if(hapop)hapop.hidden=true;holdShow(true);
+    Promise.allSettled([pollLive(true),refreshCharts()]).then(r=>{{holdPaint();if(was)showRefreshToast(r.some(x=>x.status==='fulfilled'&&x.value)?'새로고침했습니다':'새로고침하지 못했습니다');}});return;}}holdShow(false);  // 보유 탭 누를 때마다 새로고침
   if(k==='set'){{openAvgSettings();return;}}
-  if(k==='ha'){{if(hapop&&hapop.hidden)document.getElementById('ha').click();if(hapop)refreshHa();paintTab();return;}}  // 하 탭 누를 때마다 새로고침
+  if(k==='ha'){{const was=hapop&&!hapop.hidden;if(hapop&&hapop.hidden)document.getElementById('ha').click();if(hapop)refreshHa(!was);paintTab();return;}}  // 하 탭 누를 때마다 새로고침
   if(document.querySelector('.hz'))history.back();  // 큰 창은 popstate 가 닫음
   if(hapop)hapop.hidden=true;
   setB(k==='bar');}};
