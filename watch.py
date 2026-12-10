@@ -1209,7 +1209,7 @@ def minsky_html() -> str:
     raw_p.write_text(json.dumps(raw), encoding="utf-8")
     xcache_p.write_text(json.dumps(xcache, ensure_ascii=False), encoding="utf-8")
     bell = html.escape(json.dumps(adj_events(alog, TAG), ensure_ascii=False))
-    return f'<div id="hapop" class="hapop" hidden><div class="mk-pull"></div>{"".join(cells)}<div class="mk-add">+ 종목 고르기</div><div class="mk-fabs"><i class="bell-ev" data-ev="{bell}" hidden></i><button class="mk-fab" type="button">＋ 종목</button></div></div>' if len(cells) > 1 else ""
+    return f'<div id="hapop" class="hapop" hidden><div class="mk-pull"></div><button type="button" class="ha-live" onclick="refreshHa()" aria-label="눌러서 새로고침"><span id="ha-stamp"></span></button>{"".join(cells)}<div class="mk-add">+ 종목 고르기</div><div class="mk-fabs"><i class="bell-ev" data-ev="{bell}" hidden></i><button class="mk-fab" type="button">＋ 종목</button></div></div>' if len(cells) > 1 else ""
 
 
 def render(items: list[dict], errors: list[str], ha: str = "") -> None:
@@ -1294,7 +1294,7 @@ body.day .lv4{{--lv:#d8203f}}body.day .lv3{{--lv:#d9690a}}body.day .lv2{{--lv:#6
 .badge{{margin-left:6px;font-size:10px;background:var(--low);color:#000;padding:1px 4px}}
 .err{{color:var(--up);font-size:12px;padding:0 16px}}
 .tile[data-bar-only]:not(.zoom){{display:none}}
-#bar{{margin-left:6px}}.bar-live{{display:none}}.bar-set{{font:inherit;font-size:12px;color:var(--sub);background:none;border:1px solid var(--edge);border-radius:8px;padding:1px 8px;margin-left:8px;cursor:pointer;vertical-align:1px}}
+#bar{{margin-left:6px}}.bar-live{{display:none}}.hapop{{padding-top:28px!important}}.ha-live{{position:absolute;top:6px;left:10px;font:inherit;font-size:12.5px;color:var(--tgt);background:none;border:0;padding:0 2px 4px;cursor:pointer;font-variant-numeric:tabular-nums}}.ha-live span::before{{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#00ff3c;box-shadow:0 0 5px #00ff3c;vertical-align:1px}}.bar-set{{font:inherit;font-size:12px;color:var(--sub);background:none;border:1px solid var(--edge);border-radius:8px;padding:1px 8px;margin-left:8px;cursor:pointer;vertical-align:1px}}
 body.baronly{{background:#000;height:calc(100vh - 8px);height:calc(var(--bar-viewport,100dvh) - max(8px,env(safe-area-inset-bottom,0px)));overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto}}body.baronly .note,body.baronly .err{{display:none}}
 body.baronly .bar-live{{display:block;padding:0;font-size:12.5px;line-height:1.2;color:var(--tgt);white-space:nowrap;font-variant-numeric:tabular-nums}}
 body.baronly .grid-wrap{{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);align-content:stretch;min-height:0;gap:clamp(4px,.7dvh,8px);padding-block:clamp(4px,.7dvh,7px)}}
@@ -1659,7 +1659,7 @@ function showPct(){{const a=document.getElementById('avg');if(!a.textContent)ret
   d.innerHTML='<b style="color:'+a.style.color+'">'+a.textContent+'</b>';
   d.onclick=()=>history.back();document.body.appendChild(d);history.pushState({{pop:1}},'');}}
 document.getElementById('ttl').onclick=showPct;
-const hapop=document.getElementById('hapop');setTimeout(()=>bellPaint(),0);
+const hapop=document.getElementById('hapop');setTimeout(()=>{{bellPaint();const h=document.getElementById('ha-stamp'),b=document.getElementById('bar-stamp');if(h&&b&&!h.textContent)h.textContent=b.textContent;}},0);
 document.getElementById('ha').onclick=()=>{{
   if(!hapop)return;
   const hm=ls('hm')||'';
@@ -1955,7 +1955,7 @@ document.getElementById('avg-settings-form').addEventListener('submit',e=>{{
 }});
 addEventListener('storage',e=>{{if(e.key===AVG_KEY){{avgGeneration++;avgSymbols=new Set(readAvgSymbols());showAvg();}}}});
 
-const stamp=t=>{{const n=document.getElementById('live');if(n)n.textContent='실시간 '+t;const b=document.getElementById('bar-stamp');if(b)b.textContent='실시간 '+t.slice(0,5)+' 갱신';}};
+const stamp=t=>{{const n=document.getElementById('live');if(n)n.textContent='실시간 '+t;const b=document.getElementById('bar-stamp');if(b)b.textContent='실시간 '+t.slice(0,5)+' 갱신';const h=document.getElementById('ha-stamp');if(h)h.textContent='실시간 '+t.slice(0,5)+' 갱신';}};
 let lastSlot='{datetime.now(KST):%Y%m%d%H%M}';
 async function pollLive(force=false){{if(!force&&document.visibilityState==='hidden')return false;for(let k=force?0:1;k<=6;k++){{const sl=slot(k);if(sl<lastSlot)return false;try{{const r=await fetch(RAW+sl+'.json'+(force?'?t='+Date.now():''),{{cache:'no-store'}});
   if(r.ok){{lastSlot=sl;const j=await r.json();checkBoardVersion(j.b);for(const x in j.q)if(!x.startsWith('upbit:')||Date.now()-upAt>60000)apply(x,j.q[x][0],j.q[x][1]);paintHaLive(j.q);stamp(j.t);return true;}}}}catch(e){{}}}}return false;}}
@@ -2327,7 +2327,7 @@ function setB(on){{clearRefreshAverageNames();finishBarPress(false);fitBarViewpo
 function paintTab(){{const k=hapop&&!hapop.hidden?'ha':document.body.classList.contains('baronly')?'bar':'board';ls('screen',k);if(k==='ha'){{const z=document.querySelector('.hz');ls('hm',!z?'':z.classList.contains('hz-m')?'1':'k:'+z.dataset.k);}}document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}}
 document.querySelector('.tabbar').onclick=e=>{{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('mk-bell')){{bellOpen(b);return;}}const k=b.dataset.k;
   if(k==='set'){{openAvgSettings();return;}}
-  if(k==='ha'){{if(hapop&&hapop.hidden)document.getElementById('ha').click();else if(hapop)refreshHa();paintTab();return;}}  // 하 화면에서 하 탭 한 번 더 = 새로고침
+  if(k==='ha'){{if(hapop&&hapop.hidden)document.getElementById('ha').click();if(hapop)refreshHa();paintTab();return;}}  // 하 탭 누를 때마다 새로고침
   if(document.querySelector('.hz'))history.back();  // 큰 창은 popstate 가 닫음
   if(hapop)hapop.hidden=true;
   setB(k==='bar');}};
