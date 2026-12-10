@@ -905,7 +905,7 @@ def adj_events(alog, tag, days=21):
             ch = pb[1] / pa[1] - 1
             dm = (int(pb[2][:2]) - int(pa[2][:2])) * 12 + int(pb[2][3:]) - int(pa[2][3:])
             if abs(ch) >= .10 or abs(dm) >= 2:  # 자잘한 건 빼고: 10% 넘게 또는 두 달 넘게
-                out.append((b, sym, f"{name} " + " · ".join(x for x in ((f"좌절 {f(sym, pa[1])}→{f(sym, pb[1])}({ch * 100:+.0f}%)" if abs(ch) >= .01 else ""), (f"시기 {pa[2]}→{pb[2]}" if dm else "")) if x)))
+                out.append((b, sym, f"{name} " + " · ".join(x for x in ((f"{f(sym, pa[1])}→{f(sym, pb[1])}" if abs(ch) >= .10 else ""), (f"{pa[2]}→{pb[2]}" if abs(dm) >= 2 else "")) if x)))
     return sorted(out, reverse=True)[:40]
 
 
