@@ -2018,7 +2018,7 @@ function holdPaint(){{const box=document.getElementById('hold');if(!box||box.hid
   const rows=it.map(({{s,p,pv,a,q,d}})=>{{const b=a*q,v=p*q,r=b?(v/b-1)*100:0,ch=p-pv,cp=pv?ch/pv*100:0,dc=ch>=0?'up':'dn';
     return '<div class="hd-r" data-s="'+s+'"><div class="l"><span class="n">'+s+'</span> '+(q?'<span class="'+C(r)+'">'+(r>=0?'+':'')+N(r,2)+'%</span>':'')+'</div>'
       +'<div class="q"><b class="'+dc+'">'+p+'</b><span class="'+dc+'">'+(ch>=0?'▲':'▼')+N(Math.abs(cp),2)+'%</span></div>'
-      +(q?'<div class="t"><div class="kv"><span>투자금 <small>$'+a+' × '+q.toLocaleString('ko-KR')+'주'+(d?' ('+d+')':'')+'</small></span><b>'+W(b)+'원</b><span>평가금</span><b>'+W(v)+'원</b><span>수익금</span><b class="'+C(r)+'">'+(v>=b?'+':'')+W(v-b)+'원</b></div></div>':'<div class="t"><small>눌러서 평단·수량 입력</small></div>')+'</div>';}}).join('');
+      +(q?'<div class="t">$'+a+' × '+q.toLocaleString('ko-KR')+'주<div class="kv"><span>투자금'+(d?'('+d+')':'')+'</span><b>'+W(b)+'원</b><span>평가금</span><b>'+W(v)+'원</b><span>수익금</span><b class="'+C(r)+'">'+(v>=b?'+':'')+W(v-b)+'원</b></div></div>':'<div class="t"><small>눌러서 평단·수량 입력</small></div>')+'</div>';}}).join('');
   const R=B?(V/B-1)*100:0;
   const st=document.getElementById('bar-stamp');
   box.innerHTML='<small class="hz-live hd-live">'+(st?st.textContent:'')+'</small><div class="hd-sum"><h4>보유현황</h4><div class="hd-g"><span>수익률</span><b class="'+C(R)+'">'+N(R,2)+'%</b><span>매수금</span><b>'+W(B)+'</b><span>수익금</span><b class="'+C(R)+'">'+W(V-B)+'</b><span>평가금</span><b class="'+C(R)+'">'+W(V)+'</b></div></div>'+rows;
