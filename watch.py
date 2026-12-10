@@ -2069,7 +2069,7 @@ function paintEnAll(){{if(!hapop)return;const cells=[...hapop.querySelectorAll('
     const l=d.querySelector('.hz-enl');if(l)l.textContent=v?.dataset.en||c?.querySelector('svg[data-py]')?.dataset.en||'';
     const zl=d.querySelector('.hz-zl');if(zl)zl.textContent=(c&&iqTxt(c))||c?.querySelector('.mk-gp')?.textContent||'';const zd=d.querySelector('.hz-zd');if(zd)zd.textContent=d.querySelector('.hz-dd .dd-t')?.textContent||'';}});}}
 function hzFill(v){{if(!v.isConnected)return;const b=v.getBoundingClientRect(),vb=v.viewBox.baseVal;if(!b.width||!vb.width)return;  // 확대 화면: 남는 세로 공간만큼 곡선을 위아래로 더 늘림
-  const want=vb.width*b.height/b.width;if(want<vb.height*1.04)return;delete v.dataset.st;hzStretch(v,want/vb.height,1);requestAnimationFrame(()=>placeNps([v.closest('.hz-c')]));}}
+  const want=vb.width*b.height/b.width;if(want<vb.height*1.02)return;delete v.dataset.st;hzStretch(v,want/vb.height*1.15,1);const c=v.viewBox.baseVal;v.setAttribute('viewBox',c.x+' '+(c.y+(c.height-want)/2).toFixed(1)+' '+c.width+' '+want.toFixed(1));requestAnimationFrame(()=>placeNps([v.closest('.hz-c')]));}}
 function hzStretch(v,k,np){{if(!v||v.dataset.st)return;const vb=v.getAttribute('viewBox').split(' ').map(Number),mid=vb[1]+vb[3]/2,Y=y=>mid+(y-mid)*k;v.dataset.st='1';  // 확대 화면: 위아래로 늘려 글자 자리 확보
   v.querySelectorAll('path').forEach(p=>p.setAttribute('d',(p.getAttribute('d')||'').replace(/([ML])\\s*([\\d.-]+),([\\d.-]+)/g,(m,c,x,y)=>c+x+','+Y(+y).toFixed(1))));
   v.querySelectorAll('circle').forEach(c=>c.setAttribute('cy',Y(+c.getAttribute('cy')).toFixed(1)));
@@ -2360,7 +2360,7 @@ function setB(on){{clearRefreshAverageNames();finishBarPress(false);fitBarViewpo
 function paintTab(){{const k=document.body.classList.contains('holdon')?'hold':hapop&&!hapop.hidden?'ha':document.body.classList.contains('baronly')?'bar':'board';ls('screen',k);if(k==='ha'){{const z=document.querySelector('.hz');ls('hm',!z?'':z.classList.contains('hz-m')?'1':'k:'+z.dataset.k);}}document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}}
 document.querySelector('.tabbar').onclick=e=>{{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('mk-bell')){{bellOpen(b);return;}}document.querySelector('.bell-p')?.remove();const k=b.dataset.k;
   if(k==='hold'){{const was=document.body.classList.contains('holdon');if(document.querySelector('.hz'))history.back();if(hapop)hapop.hidden=true;holdShow(true);
-    Promise.allSettled([pollLive(true),refreshCharts(),refreshHa(true)]).then(r=>{{holdPaint();if(was)showRefreshToast(r.some(x=>x.status==='fulfilled'&&x.value)?'새로고침했습니다':'새로고침하지 못했습니다');}});return;}}holdShow(false);  // 보유 탭 누를 때마다 새로고침
+    Promise.allSettled([pollLive(true),refreshCharts(),refreshHa(true)]).then(r=>{{holdPaint();showRefreshToast(r.some(x=>x.status==='fulfilled'&&x.value)?'새로고침했습니다':'새로고침하지 못했습니다');}});return;}}holdShow(false);  // 보유 탭 누를 때마다 새로고침
   if(k==='set'){{openAvgSettings();return;}}
   if(k==='ha'){{const was=hapop&&!hapop.hidden;if(hapop&&hapop.hidden)document.getElementById('ha').click();if(hapop)refreshHa(!was);paintTab();return;}}  // 하 탭 누를 때마다 새로고침
   if(document.querySelector('.hz'))history.back();  // 큰 창은 popstate 가 닫음
