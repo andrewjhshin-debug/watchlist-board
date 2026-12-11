@@ -2014,7 +2014,7 @@ function holdShow(on){{const h=document.getElementById('hold');if(!h)return;h.hi
 function holdPaint(){{const box=document.getElementById('hold');if(!box||box.hidden)return;const h=holdMap(),fx=+document.querySelector('meta[name=fx]').content||0;
   const W=x=>fx?Math.round(x*fx).toLocaleString('ko-KR'):'$'+x.toLocaleString('en-US',{{maximumFractionDigits:2}}),P=r=>(r>=0?'+':'')+r.toLocaleString('en-US',{{minimumFractionDigits:2,maximumFractionDigits:2}})+'%',C=r=>r>=0?'up':'dn';
   const N=(x,d)=>x.toLocaleString('en-US',{{minimumFractionDigits:d,maximumFractionDigits:d}});
-  let B=0,V=0;const it=['SOXL','AXTX'].map(s=>{{const el=tileBySym.get(s),p=el?+el.dataset.p||0:0,pv=el?+el.dataset.pv||p:p,hs=Array.isArray(h[s])?h[s]:[],a=+hs[0]||0,q=+hs[1]||0,d=(hs[3]?String(hs[2]||'').replace(/[^0-9.]/g,'').slice(0,8):'')||holdYm(s);B+=a*q;V+=p*q;return {{s,p,pv,a,q,d}};}});
+  let B=0,V=0;const it=['SOXL','AXTX'].map(s=>{{const el=tileBySym.get(s),p=el?+el.dataset.p||0:0,pv=el?+el.dataset.pv||p:p,hs=Array.isArray(h[s])?h[s]:[],a=+hs[0]||0,q=+hs[1]||0,d=(hs[3]?String(hs[2]||'').replace(/[^0-9.]/g,'').slice(0,8):'')||holdYm(s);if(s==='AXTX'){{B+=a*q;V+=p*q;}}return {{s,p,pv,a,q,d}};}});
   const rows=it.map(({{s,p,pv,a,q,d}})=>{{const b=a*q,v=p*q,r=b?(v/b-1)*100:0,ch=p-pv,cp=pv?ch/pv*100:0,dc=ch>=0?'up':'dn';
     return '<div class="hd-r" data-s="'+s+'"><div class="l"><span class="n">'+s+'</span> '+(q?'<span class="'+C(r)+'">'+(r>=0?'+':'')+N(r,2)+'%</span>':'')+'</div>'
       +'<div class="q"><b class="'+dc+'">'+N(p,p<1?4:2)+'</b><span class="'+dc+'">'+(ch>=0?'▲':'▼')+N(Math.abs(cp),2)+'%</span></div>'
