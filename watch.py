@@ -1779,6 +1779,7 @@ function haSort(m){{if(!hapop)return;const cs=[...hapop.querySelectorAll('.mk[da
   if(!haSortM){{if(haBase)haPut(haBase);return;}}
   const i=k=>haBase.indexOf(k),key=haSortM===1?c=>c.dataset.ap&&!c.dataset.az?Math.abs(+c.dataset.gp):9:c=>-(+c.dataset.st||0);
   haPut(cs.sort((x,y)=>key(x)-key(y)||i(x.dataset.k)-i(y.dataset.k)).map(c=>c.dataset.k));hapop.scrollTop=0;}}
+function haKeep(o){{let p=[];try{{p=JSON.parse(ls('ha-order')||'[]')||[];}}catch(e){{}}const n=o.slice();p.forEach((k,i)=>{{if(n.includes(k))return;n.splice(i?n.indexOf(p[i-1])+1:0,0,k);}});return n;}}
 function applyHa(order){{haSortM=0;{{const b=hapop?.querySelector('.mk-sort');if(b)b.textContent='내 순서';}}paintHaHL();if(!hapop||!Array.isArray(order))return;ls('ha-order',JSON.stringify(order));
   const cells=[...hapop.querySelectorAll('.mk[data-k]')],rk=el=>{{const i=order.indexOf(el.dataset.k);return i<0?999+cells.indexOf(el):i;}};
   hapop.append(...cells.sort((a,b)=>rk(a)-rk(b)));const ad=hapop.querySelector('.mk-add');if(ad)hapop.append(ad);}}
@@ -1814,7 +1815,7 @@ function openHaPick(){{haSort(0);const on=new Set(haList('ha-on')),off=new Set(h
     const was=new Set(cs.filter(c=>!c.classList.contains('mk-off')).map(c=>c.dataset.k)),added=[...new Set(onSeq)].filter(k=>sel[k]&&!was.has(k));
     ls('ha-on',JSON.stringify(nOn));ls('ha-off',JSON.stringify(nOff));
     // 새로 켠 종목은 무조건 맨 밑부터 채움(켠 순서대로)
-    const order=[...hapop.querySelectorAll('.mk[data-k]')].map(c=>c.dataset.k).filter(k=>!added.includes(k)).concat(added);applyHa(order);
+    const order=haKeep([...hapop.querySelectorAll('.mk[data-k]')].map(c=>c.dataset.k).filter(k=>!added.includes(k)).concat(added));applyHa(order);
     if(ls('sync'))updateShared(m=>{{m._haOn=nOn;m._haOff=nOff;m._haOrder=order;}});box.remove();}};
   box._close=close;  // 뒤로가기 = 닫기(하 화면으로)
   box.onclick=e=>{{if(e.target===box||e.target.closest('.hpick-h span'))history.back();}};document.body.appendChild(box);history.pushState({{pop:1}},'');}}
@@ -1859,7 +1860,7 @@ if(hapop){{
   const end=e=>{{const p=haP;if(!p||e.pointerId!==p.id)return;clearTimeout(p.timer);haP=null;if(!p.active)return;
     p.el.classList.remove('mk-drag');haSkip=Date.now()+500;
     if(!p.moved){{let h=[];try{{h=JSON.parse(ls('hlha')||'[]');}}catch(e){{}}const k=p.el.dataset.k,i=h.indexOf(k);i<0?h.push(k):h.splice(i,1);ls('hlha',JSON.stringify(h));paintHaHL();if(ls('sync'))updateShared(x=>{{x._hlha=h;}});if(navigator.vibrate)navigator.vibrate(30);return;}}  // 꾹 눌렀다 안 움직이고 떼면 테두리
-    const order=[...new Set([...hapop.querySelectorAll('.mk[data-k]')].map(c=>c.dataset.k))];applyHa(order);  // 숨긴 종목 자리도 같이 저장
+    const order=haKeep([...new Set([...hapop.querySelectorAll('.mk[data-k]')].map(c=>c.dataset.k))]);applyHa(order);  // 숨긴 종목 자리도 같이 저장
     if(ls('sync'))updateShared(m=>{{m._haOrder=order;}});}};
   for(const t of ['pointerup','pointercancel'])hapop.addEventListener(t,end);
   hapop.addEventListener('touchmove',e=>{{if(haP?.active)e.preventDefault();}},{{passive:false}});
