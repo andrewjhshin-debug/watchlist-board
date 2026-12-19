@@ -1989,14 +1989,12 @@ function placeZoomPrice(container,text,dot){{
   svg.querySelectorAll('path,line').forEach(q=>{{if(getComputedStyle(q).display==='none')return;let L=0;try{{L=q.getTotalLength();}}catch(e){{}}const w=Math.max(2,+getComputedStyle(q).strokeWidth.replace('px','')||2);for(let i=0;i<=L;i+=4){{const P=q.getPointAtLength(i);obstacles.push({{x:P.x-w/2,y:P.y-w/2,width:w,height:w,k:.4}});}}}});  // 곡선·빨간 선도 피함(전저 글자 겹침)
   obstacles.push({{x:cx-1,y:cy-1,width:2,height:2}});  // 자기 점도 덮지 않게(여유 4 포함하면 점 크기)
   const vy=svg.viewBox.baseVal.y;let best=null;  // 확대 화면은 viewBox 위쪽이 음수 → 실제 위아래 끝 기준. 빈 자리 없으면 가장 덜 겹치는 자리
-  pos:for(const offset of [0,-16,16,-32,32,-48,48,-64,64,-80,80,-96,96,-112,112,-128,128,-144,144,-160,160]){{
-    for(const right of [cx+8+box.width<=width-3,cx+8+box.width>width-3]){{
-      let x=right?cx+8:cx-8,left=right?x:x-box.width;const y=cy+4+offset,top=y+baseline;
-      const sh=left<3?3-left:left+box.width>width-3?width-3-left-box.width:0;x+=sh;left+=sh;  // 양옆에 다 안 들어가면 안쪽으로 밀어 넣음
-      if(left<3||top<vy+3||top+box.height>vy+height-3)continue;
+  const cand=[];for(let o=0;o<=192;o+=16)for(const sg of o?[-1,1]:[1])for(let dx=0;dx<=160;dx+=20)for(const right of [true,false])cand.push([sg*o,dx,right,o+dx*1.2]);cand.sort((a,b)=>a[3]-b[3]);  // 점 가까운 자리부터, 위아래·옆으로 넓게
+  pos:for(const [offset,dx,right] of cand){{
+      let x=right?cx+8+dx:cx-8-dx,left=right?x:x-box.width;const y=cy+4+offset,top=y+baseline;
+      if(left<3||left+box.width>width-3||top<vy+3||top+box.height>vy+height-3)continue;
       const ov=obstacles.reduce((s,r)=>s+(r.k||50)*Math.max(0,Math.min(left+box.width,r.x+r.width+4)-Math.max(left,r.x-4))*Math.max(0,Math.min(top+box.height,r.y+r.height+3)-Math.max(top,r.y-3)),0);
       if(!best||ov<best.ov)best={{ov,x,y,right}};if(!ov)break pos;
-    }}
   }}
   if(best){{
       text.setAttribute('text-anchor',best.right?'start':'end');
