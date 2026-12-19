@@ -1168,11 +1168,11 @@ def minsky_html() -> str:
                 ip_ = max(range(len(tc)), key=lambda i: tc[i][1])
                 gpa += f' data-ibt="{min(tc[ip_:], key=lambda x: x[1])[0] * 1000:.0f}"'  # SOXS 바닥(반도체 고점) 때 → 아래 시간 막대 시작
                 inv_top = True
-                try:  # 꼭대기 가격(대강): 지수가 지금 → 화면 좌절까지 갈 때 -3배 복리 - 변동성 손실(6σ²T) - 비용. σ 는 최근 52주, 덜 흔들리면(0.77σ) 위쪽
+                try:  # 꼭대기 가격(대강): 지수가 지금 → 화면 좌절까지 갈 때 -3배 복리 - 변동성 손실(6σ²T) - 비용. σ 는 최근 52주, 1.3σ~1σ 범위
                     sx_ = [x for x in get_json("https://query1.finance.yahoo.com/v8/finance/chart/%5ESOX?interval=1wk&range=5y")["chart"]["result"][0]["indicators"]["quote"][0]["close"] if x]
                     sg = statistics.stdev([math.log(b / a) for a, b in zip(sx_[-53:-1], sx_[-52:])]) * math.sqrt(52)
                     T_ = max(0, (sd - now_).days) / 365
-                    pr = [v * math.exp(-3 * math.log(shown_c["^SOX"][0] / sx_[-1]) - (6 * s_ * s_ + LEV_DRAG.get(sym, .15)) * T_) for s_ in (sg, sg * .77)]
+                    pr = [v * math.exp(-3 * math.log(shown_c["^SOX"][0] / sx_[-1]) - (6 * s_ * s_ + LEV_DRAG.get(sym, .15)) * T_) for s_ in (sg * 1.3, sg)]  # 폭락장은 평소보다 더 흔들려 3배 손실이 큼: 과거 반도체 바닥 8번(2002~2025) 시험에서 실제가 이 범위 가운데(12-19)
                     gpa += f' data-iqp="{pr[0]:.2f},{pr[1]:.2f}"'  # 위 줄 '다음 고점까지 %' 계산용
                     bc += f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 25:.1f}" data-iq="1" font-weight="bold">${pr[0]:.0f}~{pr[1]:.0f}</text>' + f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 41:.1f}" data-iq="2">목표(매도) {sd:%y.%m}</text>'  # 고점 가격 줄 바로 위 한 줄(점·글자와 안 겹치게)
                 except Exception as e_:
