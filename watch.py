@@ -1152,30 +1152,32 @@ def minsky_html() -> str:
             gpa = f' data-ap="{ap:.4f}" data-gp="{gp:.4f}"{chr(32) + "data-az=1" if az else ""}' if ap else ""
             if ap and not az and tc:  # 디데이 칸: 고점 달 → 좌절 달
                 gpa += f' data-pk="{datetime.fromtimestamp(max(tc[-n:] if sym in INVERSE else tc, key=lambda x: x[1])[0], KST):%Y-%m}" data-ad="{ad:%Y-%m-%d}"'
+            inv_top = False
             if sym in INVERSE and ap and not az and not ipo and shown_c.get("^SOX", (0,))[0]:  # 인버스: 본주와 반대로 → 반도체 바닥까지 오르고 그 뒤 좌절로 내려가게 곡선 오른쪽을 바꿈
                 x0 = min(ts, .66) if ts else 0  # frame() 과 같은 시작점
                 sd, now_ = shown_c["^SOX"][1], datetime.now(KST)
                 gpa += f' data-iqd="{sd:%Y-%m-%d}"'  # 디데이는 하늘 점(반도체 바닥 = SOXS 꼭대기) 날짜로
-                k = min(.9, max(.1, (sd - now_).days / max(1, (ad - now_).days)))  # 오늘~좌절 사이에서 반도체 바닥 자리(날짜 비율)
-                xa, ya, xz, yz = Xc(te), Y(mk(te)), Xc(.90), Y(mk(.90))
-                xq, yq = xa + (xz - xa) * k, ya + (Y(mk(px)) - ya) * .8
+                xa, ya = Xc(te), Y(mk(te))
+                xq, yq = Xc(.97), ya + (Y(mk(px)) - ya) * .95  # 목표(매도) = 반도체 바닥 때 SOXS 꼭대기. 그 뒤는 안 그림(사용자: 27.06 매도, 이후 상관없음)
                 cp = [(Xc(x), Y(mk(x))) for x in (x0 + i / 200 * (1 - x0) for i in range(201)) if x <= te]
-                cp += [(xa + (xq - xa) * t, ya + (yq - ya) * (1 - (1 - t) ** 2)) for t in (i / 20 for i in range(1, 21))]
-                cp += [(xq + (xz - xq) * t, yq + (yz - yq) * t * t * (3 - 2 * t)) for t in (i / 14 for i in range(1, 15))]
-                cp += [(Xc(x), Y(mk(x))) for x in (x0 + i / 200 * (1 - x0) for i in range(201)) if x > .90]
-                bc = (f'<path d="M{" L".join(f"{a:.1f},{b:.1f}" for a, b in cp)}" class="mk-c"/>' + bc[bc.index("<line"):]
-                      + f'<circle cx="{xq:.1f}" cy="{yq:.1f}" r="4.5" fill="#7fd0ff" stroke="#000" class="mk-iqd"/>'
+                fu = [(xa + (xq - xa) * t, ya + (yq - ya) * t * t * (3 - 2 * t)) for t in (i / 30 for i in range(31))]
+                bc = (f'<path d="M{" L".join(f"{a:.1f},{b:.1f}" for a, b in cp)}" class="mk-c"/>'
+                      + f'<path d="M{" L".join(f"{a:.1f},{b:.1f}" for a, b in fu)}" class="mk-c" style="opacity:.5"/>' + bc[bc.index("<line"):]
+                      + f'<circle cx="{xq:.1f}" cy="{yq:.1f}" r="5.5" fill="#7fd0ff" stroke="#000" class="mk-iqd"/>'
                       )
+                inv_top = True
                 try:  # 꼭대기 가격(대강): 지수가 지금 → 화면 좌절까지 갈 때 -3배 복리 - 변동성 손실(6σ²T) - 비용. σ 는 최근 52주, 덜 흔들리면(0.77σ) 위쪽
                     sx_ = [x for x in get_json("https://query1.finance.yahoo.com/v8/finance/chart/%5ESOX?interval=1wk&range=5y")["chart"]["result"][0]["indicators"]["quote"][0]["close"] if x]
                     sg = statistics.stdev([math.log(b / a) for a, b in zip(sx_[-53:-1], sx_[-52:])]) * math.sqrt(52)
                     T_ = max(0, (sd - now_).days) / 365
                     pr = [v * math.exp(-3 * math.log(shown_c["^SOX"][0] / sx_[-1]) - (6 * s_ * s_ + LEV_DRAG.get(sym, .15)) * T_) for s_ in (sg, sg * .77)]
                     gpa += f' data-iqp="{pr[0]:.2f},{pr[1]:.2f}"'  # 위 줄 '다음 고점까지 %' 계산용
-                    bc += f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 25:.1f}" data-iq="1">${pr[0]:.0f}~{pr[1]:.0f}({sd:%y.%m})</text>' + f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 41:.1f}" data-iq="2">SOXL 바닥 = SOXS 꼭대기</text>'  # 고점 가격 줄 바로 위 한 줄(점·글자와 안 겹치게)
+                    bc += f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 25:.1f}" data-iq="1" font-weight="bold">${pr[0]:.0f}~{pr[1]:.0f}</text>' + f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 41:.1f}" data-iq="2">목표(매도) {sd:%y.%m}</text>'  # 고점 가격 줄 바로 위 한 줄(점·글자와 안 겹치게)
                 except Exception as e_:
                     print(f"인버스 꼭대기 {sym} 실패: {e_}")
-            if ap:  # 좌절까지 % 는 좌절 가격 바로 밑에 같은 크기로
+            if inv_top:  # 인버스는 목표(꼭대기)까지만: 좌절 숫자·초록 점은 안 보임(점은 위치 계산용으로 남김)
+                zp = zp.replace('class="mk-zp mk-zz"', 'class="mk-zp mk-zz" display="none"')
+            if ap and not inv_top:  # 좌절까지 % 는 좌절 가격 바로 밑에 같은 크기로
                 zp += f'<text class="mk-zp mk-gp" style="text-anchor:end" x="{W - 3}" y="{Y(mk(.90)) + 28:.1f}">{'좌절 대비' if az else '좌절까지'} {gp * 100:+.0f}%</text>'
             gpt = f" · {INVERSE[sym]}" if sym in INVERSE else ""
             np = sp(v)
@@ -1186,7 +1188,7 @@ def minsky_html() -> str:
                   if not ipo and lowv else "")  # 늘 표시(지금이 저가면 +0%)
             cells.append(f'<div class="mk" data-k="{html.escape(name)}" data-s="{html.escape(sym)}" data-c="{cur}" data-g="{grp}"{' data-x="1"' if ex else ''} data-hv="{hv}" data-st="{[t for _, t in STAGES].index(stage)}"{gpa}><b><span class="mk-n" style="color:hsl({max(0, min(120, (r - .6) / .4 * 120)):.0f},85%,55%)" {' data-chg="' + html.escape(chg).replace(chr(10), "&#10;") + '"' if chg else ''} data-r="{r * 100:.0f}"{sc}{' data-why="' + html.escape((ADJ_WHY.get(bsym or sym) or ADJ_INFO.get(bsym or sym, "")) + (f" · 레버 {mult}배: 본주 추정에 배수 복리, 변동성 손실·ETF 비용(연 {LEV_DRAG.get(sym, .15) * 100:.0f}%) 차감" if bsym else "")) + '"' if (bsym or sym) in ADJ_WHY or (bsym or sym) in ADJ_INFO else ''}>{html.escape(name)}</span> <u{' class="g"' if stage in GOOD else ''}>{stage}</u></b><small class="mk-w">{hvd}봉 · {max(1, round(n * perd))}개월<em class="mk-gpi">{gpt}</em></small>'
                          f'<svg viewBox="0 0 {W} {H}" data-py="{lo:.6g},{Y(f(lo)):.2f},{hi:.6g},{Y(f(hi)):.2f}">{bc}<path d="{line}" class="mk-p"/>'
-                         f'<circle cx="{Xc(te):.1f}" cy="{Y(f(seg[-1])):.1f}" r="5" class="mk-d"/><text class="mk-np" x="{Xc(te) + 8:.1f}" y="{Y(f(seg[-1])) + 4:.1f}"><tspan class="np-v">{np}</tspan>{lw}</text>{zp}<circle cx="{Xc(.90):.1f}" cy="{Y(mk(.90)):.1f}" r="4.5" class="mk-zd"/><circle cx="{Xc(px):.1f}" cy="{Y(mk(px)):.1f}" r="4.5" class="mk-zd mk-pd"/><g class="mk-t hz-lb"></g></svg>{chart}</div>')
+                         f'<circle cx="{Xc(te):.1f}" cy="{Y(f(seg[-1])):.1f}" r="5" class="mk-d"/><text class="mk-np" x="{Xc(te) + 8:.1f}" y="{Y(f(seg[-1])) + 4:.1f}"><tspan class="np-v">{np}</tspan>{lw}</text>{zp}<circle cx="{Xc(.90):.1f}" cy="{Y(mk(.90)):.1f}" r="4.5" class="mk-zd"{' display="none"' if inv_top else ''}/><circle cx="{Xc(px):.1f}" cy="{Y(mk(px)):.1f}" r="4.5" class="mk-zd mk-pd"/><g class="mk-t hz-lb"></g></svg>{chart}</div>')
             if ex:
                 xcache[name] = [time.time(), cells[-1], *fits.get(sym, (0, 0))]
         except Exception as e:
