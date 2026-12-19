@@ -1986,7 +1986,7 @@ function placeZoomPrice(container,text,dot){{
   const baseline=box.y-(+text.getAttribute('y'));
   const lbs=[...svg.querySelectorAll('.hz-lb text')];lbs.forEach(l=>l.style.display='');
   const obstacles=[...svg.querySelectorAll('text,circle')].filter(label=>label!==text&&label!==dot&&!lbs.includes(label)&&getComputedStyle(label).display!=='none').map(label=>label.getBBox()).filter(rect=>rect.width&&rect.height);
-  svg.querySelectorAll('path,line').forEach(q=>{{if(getComputedStyle(q).display==='none')return;let L=0;try{{L=q.getTotalLength();}}catch(e){{}}const w=Math.max(2,+getComputedStyle(q).strokeWidth.replace('px','')||2);for(let i=0;i<=L;i+=4){{const P=q.getPointAtLength(i);obstacles.push({{x:P.x-w/2,y:P.y-w/2,width:w,height:w,k:.4}});}}}});  // 곡선·빨간 선도 피함(전저 글자 겹침)
+  svg.querySelectorAll('path,line').forEach(q=>{{if(getComputedStyle(q).display==='none')return;let L=0;try{{L=q.getTotalLength();}}catch(e){{}}const w=Math.max(2,+getComputedStyle(q).strokeWidth.replace('px','')||2)+4;for(let i=0;i<=L;i+=4){{const P=q.getPointAtLength(i);obstacles.push({{x:P.x-w/2,y:P.y-w/2,width:w,height:w,k:.4}});}}}});  // 곡선·빨간 선도 피함(전저 글자 겹침)
   obstacles.push({{x:cx-1,y:cy-1,width:2,height:2}});  // 자기 점도 덮지 않게(여유 4 포함하면 점 크기)
   const vy=svg.viewBox.baseVal.y;let best=null;  // 확대 화면은 viewBox 위쪽이 음수 → 실제 위아래 끝 기준. 빈 자리 없으면 가장 덜 겹치는 자리
   const cand=[];for(let o=0;o<=192;o+=16)for(const sg of o?[-1,1]:[1])for(let dx=0;dx<=160;dx+=20)for(const right of [true,false])cand.push([sg*o,dx,right,o+dx*1.2]);cand.sort((a,b)=>a[3]-b[3]);  // 점 가까운 자리부터, 위아래·옆으로 넓게
