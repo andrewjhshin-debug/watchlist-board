@@ -1157,8 +1157,17 @@ def minsky_html() -> str:
                 x0 = min(ts, .66) if ts else 0  # frame() 과 같은 시작점
                 sd, now_ = shown_c["^SOX"][1], datetime.now(KST)
                 gpa += f' data-iqd="{sd:%Y-%m-%d}"'  # 디데이는 하늘 점(반도체 바닥 = SOXS 꼭대기) 날짜로
+                pb_ = None
+                try:  # 꼭대기 가격(대강): 지수가 지금 → 화면 좌절까지 갈 때 -3배 복리 - 변동성 손실(6σ²T) - 비용. σ 는 최근 52주, 1.3σ~1σ 범위
+                    sx_ = [x for x in get_json("https://query1.finance.yahoo.com/v8/finance/chart/%5ESOX?interval=1wk&range=5y")["chart"]["result"][0]["indicators"]["quote"][0]["close"] if x]
+                    sg = statistics.stdev([math.log(b / a) for a, b in zip(sx_[-53:-1], sx_[-52:])]) * math.sqrt(52)
+                    T_ = max(0, (sd - now_).days) / 365
+                    pr = [v * math.exp(-3 * math.log(shown_c["^SOX"][0] / sx_[-1]) - (6 * s_ * s_ + LEV_DRAG.get(sym, .15)) * T_) for s_ in (sg * 1.2,)]  # 폭락장은 평소보다 더 흔들려 3배 손실이 큼: 과거 반도체 바닥 11번(1996~2025) 시험에서 1.2σ 가 실제 가운데
+                    pb_ = pr[0]; pr = [pb_ * math.exp(-.19), pb_ * math.exp(.12)]  # 범위 = 같은 시험에서 실제 25~75%
+                except Exception as e_:
+                    print(f"인버스 꼭대기 {sym} 실패: {e_}")
                 xa, ya = Xc(te), Y(mk(te))
-                xq, yq = Xc(.97), ya + (Y(mk(px)) - ya) * .95  # 목표(매도) = 반도체 바닥 때 SOXS 꼭대기. 그 뒤는 안 그림(사용자: 27.06 매도, 이후 상관없음)
+                xq, yq = Xc(.97), Y(f(pb_)) if pb_ else ya + (Y(mk(px)) - ya) * .5  # 하늘 점 높이 = 목표 가격을 빨간 선과 같은 눈금으로  # 목표(매도) = 반도체 바닥 때 SOXS 꼭대기. 그 뒤는 안 그림(사용자: 27.06 매도, 이후 상관없음)
                 cp = [(Xc(x), Y(mk(x))) for x in (x0 + i / 200 * (1 - x0) for i in range(201)) if x <= te]
                 fu = [(xa + (xq - xa) * t, ya + (yq - ya) * t * t * (3 - 2 * t)) for t in (i / 30 for i in range(31))]
                 bc = (f'<path d="M{" L".join(f"{a:.1f},{b:.1f}" for a, b in cp)}" class="mk-c"/>'
@@ -1168,16 +1177,9 @@ def minsky_html() -> str:
                 ip_ = max(range(len(tc)), key=lambda i: tc[i][1])
                 gpa += f' data-ibt="{min(tc[ip_:], key=lambda x: x[1])[0] * 1000:.0f}"'  # SOXS 바닥(반도체 고점) 때 → 아래 시간 막대 시작
                 inv_top = True
-                try:  # 꼭대기 가격(대강): 지수가 지금 → 화면 좌절까지 갈 때 -3배 복리 - 변동성 손실(6σ²T) - 비용. σ 는 최근 52주, 1.3σ~1σ 범위
-                    sx_ = [x for x in get_json("https://query1.finance.yahoo.com/v8/finance/chart/%5ESOX?interval=1wk&range=5y")["chart"]["result"][0]["indicators"]["quote"][0]["close"] if x]
-                    sg = statistics.stdev([math.log(b / a) for a, b in zip(sx_[-53:-1], sx_[-52:])]) * math.sqrt(52)
-                    T_ = max(0, (sd - now_).days) / 365
-                    pr = [v * math.exp(-3 * math.log(shown_c["^SOX"][0] / sx_[-1]) - (6 * s_ * s_ + LEV_DRAG.get(sym, .15)) * T_) for s_ in (sg * 1.2,)]  # 폭락장은 평소보다 더 흔들려 3배 손실이 큼: 과거 반도체 바닥 11번(1996~2025) 시험에서 1.2σ 가 실제 가운데
-                    pb_ = pr[0]; pr = [pb_ * math.exp(-.19), pb_ * math.exp(.12)]  # 범위 = 같은 시험에서 실제 25~75%
+                if pb_:
                     gpa += f' data-iqp="{pr[0]:.2f},{pr[1]:.2f}"'  # 위 줄 '다음 고점까지 %' 계산용
                     bc += f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 25:.1f}" data-iq="1" font-weight="bold">${pb_:.0f} ({pr[0]:.0f}~{pr[1]:.0f})</text>' + f'<text class="mk-zp mk-inv" style="text-anchor:end;fill:#7fd0ff" x="{W - 3}" y="{Y(mk(px)) - 41:.1f}" data-iq="2">새 논리 {sd:%y.%m}</text>'  # 고점 가격 줄 바로 위 한 줄(점·글자와 안 겹치게)
-                except Exception as e_:
-                    print(f"인버스 꼭대기 {sym} 실패: {e_}")
             if inv_top:  # 인버스는 목표(꼭대기)까지만: 좌절 숫자·초록 점은 안 보임(점은 위치 계산용으로 남김)
                 zp = zp.replace('class="mk-zp mk-zz"', 'class="mk-zp mk-zz" display="none"')
             if ap and not inv_top:  # 좌절까지 % 는 좌절 가격 바로 밑에 같은 크기로
@@ -2099,7 +2101,7 @@ function hzStretch(v,k,np){{if(!v||v.dataset.st)return;const vb=v.getAttribute('
   v.querySelectorAll('text').forEach(t=>{{const y=parseFloat(t.getAttribute('y'));if(!isNaN(y))t.setAttribute('y',Y(y).toFixed(1));}});
   const py=(v.dataset.py||'').split(',').map(Number);if(py.length===4)v.dataset.py=[py[0],Y(py[1]).toFixed(2),py[2],Y(py[3]).toFixed(2)].join(',');
   const zd=v.querySelector('.mk-zd:not(.mk-pd)'),pd=v.querySelector('.mk-pd'),zz=v.querySelector('.mk-zz'),pk=v.querySelector('.mk-pk');  // 점에 붙은 글자는 원래 간격 그대로
-  const gp=v.querySelector('.mk-gp');if(zd&&zz)zz.setAttribute('y',(+zd.getAttribute('cy')+15).toFixed(1));if(zd&&gp)gp.setAttribute('y',(+zd.getAttribute('cy')+28).toFixed(1));if(pd&&pk){{const x=+pd.getAttribute('cx'),L=x>50;pk.setAttribute('text-anchor',L?'end':'start');pk.style.textAnchor=L?'end':'start';pk.setAttribute('x',(L?x-8:x+8).toFixed(1));pk.setAttribute('y',(+pd.getAttribute('cy')+4).toFixed(1));}}const iq=v.querySelector('[data-iq]');const iqd=v.querySelector('.mk-iqd');if(iqd){{let yb=Math.min(+iqd.getAttribute('cy'),pd?+pd.getAttribute('cy'):1e9)-8;[...v.querySelectorAll('[data-iq]')].sort((a,b)=>a.dataset.iq-b.dataset.iq).forEach(t=>{{const fs=parseFloat(getComputedStyle(t).fontSize)||12;t.style.setProperty('font-size',(fs*.8).toFixed(1)+'px','important');t.setAttribute('y',yb.toFixed(1));yb-=fs*.8+3;}});if(pd&&pk){{pk.setAttribute('text-anchor','end');pk.style.textAnchor='end';pk.setAttribute('x',(+pd.getAttribute('cx')-8).toFixed(1));pk.setAttribute('y',(+pd.getAttribute('cy')+4).toFixed(1));}}}}  // 인버스: 하늘 점 바로 위에 작게 두 줄, 고점 가격은 빨간 점 왼쪽으로 비켜 줌
+  const gp=v.querySelector('.mk-gp');if(zd&&zz)zz.setAttribute('y',(+zd.getAttribute('cy')+15).toFixed(1));if(zd&&gp)gp.setAttribute('y',(+zd.getAttribute('cy')+28).toFixed(1));if(pd&&pk){{const x=+pd.getAttribute('cx'),L=x>50;pk.setAttribute('text-anchor',L?'end':'start');pk.style.textAnchor=L?'end':'start';pk.setAttribute('x',(L?x-8:x+8).toFixed(1));pk.setAttribute('y',(+pd.getAttribute('cy')+4).toFixed(1));}}const iq=v.querySelector('[data-iq]');const iqd=v.querySelector('.mk-iqd');if(iqd){{let yb=+iqd.getAttribute('cy')-12;[...v.querySelectorAll('[data-iq]')].sort((a,b)=>a.dataset.iq-b.dataset.iq).forEach(t=>{{const fs=parseFloat(getComputedStyle(t).fontSize)||12;t.style.setProperty('font-size',(fs*.8).toFixed(1)+'px','important');t.setAttribute('y',yb.toFixed(1));yb-=fs*.8+3;}});if(pd&&pk){{pk.setAttribute('text-anchor','end');pk.style.textAnchor='end';pk.setAttribute('x',(+pd.getAttribute('cx')-8).toFixed(1));pk.setAttribute('y',(+pd.getAttribute('cy')+4).toFixed(1));}}}}  // 인버스: 하늘 점 바로 위에 작게 두 줄, 고점 가격은 빨간 점 왼쪽으로 비켜 줌
   if(iqd&&pd){{const W=vb[2],x0=Math.max(0,+pd.getAttribute('cx')-30),dt=v.querySelector('.mk-d'),xa=dt?+dt.getAttribute('cx'):0,xq=+iqd.getAttribute('cx'),px=+pd.getAttribute('cx'),now=Date.now(),pkt=+iqd.dataset.pkt,sdt=+iqd.dataset.sdt,pm=(xa>px&&pkt&&sdt>now)?(now-pkt)/(xa-px)*(xa-x0):0,pr=pm?Math.min(.8,Math.max(.3,pm/(pm+sdt-now))):(xa-x0)/(W-3-x0),R=W-14,X=x=>x<=xa?3+(x-x0)/(xa-x0)*(R-3)*pr:3+(R-3)*pr+(x-xa)/Math.max(1,xq-xa)*(R-3)*(1-pr);  // 인버스: 지난 기간과 남은 기간을 실제 날수 비율로  // 인버스: 앞쪽 밋밋한 구간은 빼고 가로로만 늘림(글자 크기는 그대로)
     v.querySelectorAll('path').forEach(p=>{{const q=(p.getAttribute('d')||'').replace(/[ML]/g,' ').trim().split(/\s+/).map(t=>t.split(',').map(Number)).filter(z=>z.length===2&&z[0]>=x0-1);if(q.length)p.setAttribute('d','M'+q.map(z=>X(z[0]).toFixed(1)+','+z[1]).join(' L'));}});
     v.querySelectorAll('circle').forEach(c=>c.setAttribute('cx',X(+c.getAttribute('cx')).toFixed(1)));
