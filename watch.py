@@ -2036,7 +2036,7 @@ function holdEdit(s){{const o=holdMap(),hs=Array.isArray(o[s])?o[s]:[],fx=+docum
   const I=n=>sh.querySelector('input[name='+n+']'),num=v=>parseFloat(String(v).replace(/,/g,''));I('a').value=hs[0]||'';I('q').value=hs[1]?(+hs[1]).toLocaleString('ko-KR'):'';
   I('m').checked=!!hs[3];I('d').value=(hs[3]&&hs[2])||holdYm(s);I('d').disabled=!I('m').checked;I('m').onchange=()=>{{I('d').disabled=!I('m').checked;if(!I('m').checked)I('d').value=holdYm(s);}};
   const upd=()=>{{const b=num(I('a').value)*num(I('q').value);sh.querySelector('.hd-x').textContent=b>0?'투자금 '+(fx?Math.round(b*fx).toLocaleString('ko-KR')+'원':'$'+b.toLocaleString('en-US')):'';}};upd();
-  sh.oninput=upd;const onPop=()=>{{sh.remove();removeEventListener('popstate',onPop);}},close=()=>{{if(!sh.isConnected)return;onPop();history.back();}};  // 폰 뒤로가기 = 창 닫기sh.onclick=e=>{{if(e.target===sh||e.target.classList.contains('c'))close();}};
+  sh.oninput=upd;const onPop=()=>{{sh.remove();removeEventListener('popstate',onPop);}},close=()=>{{if(!sh.isConnected)return;onPop();history.back();}};sh.onclick=e=>{{if(!e.target.closest('.hd-sh')||e.target.classList.contains('c'))close();}};  // 폰 뒤로가기·취소·창 밖 누르기 = 창 닫기
   sh.querySelector('.s').onclick=()=>{{const A=num(I('a').value),Q=num(I('q').value),m=holdMap();const D=I('m').checked?I('d').value.replace(/[^0-9.]/g,'').slice(0,8):'';if(A>0&&Q>0)m[s]=D?[A,Q,D,1]:[A,Q];else delete m[s];
     ls('hold',JSON.stringify(m));close();holdPaint();if(ls('sync'))updateShared(x=>{{x._hold=m;}});}};
   document.body.appendChild(sh);history.pushState({{hd:1}},'');addEventListener('popstate',onPop);}}
