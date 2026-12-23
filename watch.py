@@ -899,15 +899,17 @@ def adj_events(alog, tag, days=3650):
             if len(r) > 3 and r[3] == tag and r[1]:
                 day[r[0]] = r  # 그날 마지막 기록
         ds = sorted(day)
-        for a, b in zip(ds, ds[1:]):
-            if b < cut:
-                continue
+        a = ds[0] if ds else None  # 기준 = 마지막으로 알림 뜬 날 값. 5%씩 며칠에 걸쳐 움직여도 쌓여서 10% 넘으면 알림(2026-12-24, SOXL 10.19→9.67→9.18 누락)
+        for b in ds[1:]:
             pa, pb = day[a], day[b]
             ch = pb[1] / pa[1] - 1
+            big = abs(math.log(pb[1] / pa[1])) >= math.log(1.1)  # 오를 때 +10% = 내릴 때 -9.1%(같은 비율). 5%씩 두 번 내리면 -9.75%라 그냥 10%로는 빠짐
             dm = (int(pb[2][:2]) - int(pa[2][:2])) * 12 + int(pb[2][3:]) - int(pa[2][3:])
-            if abs(ch) >= .10 or abs(dm) >= 2:  # 자잘한 건 빼고: 10% 넘게 또는 두 달 넘게
-                out.append((b, sym, name, f"{f(sym, pa[1])}→{f(sym, pb[1])}" if abs(ch) >= .10 else "", f"{pa[2]}→{pb[2]}" if abs(dm) >= 2 else "",
-                            1 if (ch > 0 if abs(ch) >= .10 else dm < 0) else -1))  # 이름·추정치·연월 따로(색 구분), 끝 = 호재 1(추정가↑ 또는 날짜 당겨짐)·악재 -1, 가격이 크게 바뀌면 가격 기준
+            if big or abs(dm) >= 2:  # 자잘한 건 빼고: 10% 넘게 또는 두 달 넘게
+                a = b
+                if b >= cut:
+                    out.append((b, sym, name, f"{f(sym, pa[1])}→{f(sym, pb[1])}" if big else "", f"{pa[2]}→{pb[2]}" if abs(dm) >= 2 else "",
+                                1 if (ch > 0 if big else dm < 0) else -1))  # 이름·추정치·연월 따로(색 구분), 끝 = 호재 1(추정가↑ 또는 날짜 당겨짐)·악재 -1, 가격이 크게 바뀌면 가격 기준
     return sorted(out, reverse=True)[:300]  # 기록 전부(스크롤)
 
 
