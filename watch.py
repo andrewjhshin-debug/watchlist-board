@@ -1750,7 +1750,7 @@ function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 
     if(k==='하')fitDesktopHaChart(view);
     if(view)chart.replaceChildren(view);
     else chart.textContent='차트 없음';
-    if(k==='하'&&view&&Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01)setHaZoom(d,...zz);
+    if(k==='하'&&view&&Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01)requestAnimationFrame(()=>{{if(d.isConnected&&chart.contains(view))setHaZoom(d,...zz);}});
     chosen=k;
     d.classList.toggle('hz-h1',k==='하');
     d.querySelector('.hz-s').textContent=HZ_DESC[k]+(k==='하'?'':' · 초록선 = 주봉으로 맞춘 민스키 곡선');
@@ -1783,7 +1783,7 @@ let haP=null,haSkip=0;
 function haZoomMap(){{try{{return JSON.parse(ls('hzoom')||'{{}}');}}catch(e){{return {{}};}}}}
 function setHaZoom(el,z,fx,fy){{const sv=el.querySelector('svg');if(!sv)return;if(!(z>1.01)||Math.abs(fx)>5||Math.abs(fy)>5){{z=1;fx=0;fy=0;}}
   if(!Number.isFinite(z)||!Number.isFinite(fx)||!Number.isFinite(fy)){{z=1;fx=fy=0;}}z=Math.min(8,z);fx=Math.min(0,Math.max(1-z,fx));fy=Math.min(0,Math.max(1-z,fy));Object.assign(sv.dataset,{{z,fx,fy}});sv.style.transformBox='border-box';sv.style.transformOrigin='0 0';
-  sv.style.transform=z>1.01?'translate('+fx*100+'%,'+fy*100+'%) scale('+z+')':'';el.classList.toggle('mk-zoomed',z>1.01);if(el.matches('.hz-b'))saveHzZoom(el);}}
+  sv.style.transform=z>1.01?'translate('+(fx*sv.clientWidth)+'px,'+(fy*sv.clientHeight)+'px) scale('+z+')':'';el.classList.toggle('mk-zoomed',z>1.01);if(el.matches('.hz-b'))saveHzZoom(el);}}
 function hzzMap(){{try{{return JSON.parse(ls('hzz')||'{{}}');}}catch(e){{return {{}};}}}}
 function saveHzZoom(d){{const sv=d.querySelector('.hz-c svg'),m=hzzMap();if(!sv)return;const z=+(sv.dataset.z||1);if(z>1.05)m[d.dataset.k]=[z,+sv.dataset.fx,+sv.dataset.fy];else delete m[d.dataset.k];m._t=Date.now();
   ls('hzz',JSON.stringify(m));}}  // 크게 보기에서 손가락으로 키운 상태도 기억(다시 열면 그대로)
