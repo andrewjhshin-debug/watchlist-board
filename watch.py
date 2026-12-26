@@ -1595,7 +1595,7 @@ function pullT(){{
       // 새로 저장하는 값은 전부 여기(_키)로 웹·앱 공유. ls()만 쓰면 그 기기에만 남음
       let haChg=false;
       if(Array.isArray(m._hlha)&&JSON.stringify(m._hlha)!==ls('hlha')){{ls('hlha',JSON.stringify(m._hlha));haChg=true;}}
-      if(typeof m._hsx==='boolean')ls('hsx',m._hsx?'1':'0');if(typeof m._hdd==='boolean')ls('hdd',m._hdd?'1':'0');if(m._hzz&&typeof m._hzz==='object'){{if((m._hzz._t||0)>=(hzzMap()._t||0))ls('hzz',JSON.stringify(m._hzz));else updateShared(x=>{{x._hzz=hzzMap();}});}}if(m._hold&&typeof m._hold==='object'&&JSON.stringify(m._hold)!==(ls('hold')||'{{}}')){{ls('hold',JSON.stringify(m._hold));holdPaint();}}if(typeof m._bellT==='string'&&m._bellT>bellSeen()){{ls('bellT',m._bellT);bellPaint();}}if(typeof m._htx==='boolean'){{ls('htx',m._htx?'1':'0');document.querySelectorAll('.hz').forEach(x=>x.classList.toggle('tx-off',!m._htx));}}if(m._hzoom&&typeof m._hzoom==='object'&&JSON.stringify(m._hzoom)!==ls('hzoom')){{if((m._hzoom._t||0)>=(haZoomMap()._t||0)){{ls('hzoom',JSON.stringify(m._hzoom));haChg=true;}}else updateShared(x=>{{x._hzoom=haZoomMap();}});}}
+      if(typeof m._hsx==='boolean')ls('hsx',m._hsx?'1':'0');if(typeof m._hdd==='boolean')ls('hdd',m._hdd?'1':'0');
       for(const [mk,lk] of [['_haOn','ha-on'],['_haOff','ha-off']])if(Array.isArray(m[mk])&&JSON.stringify(m[mk])!==ls(lk)){{ls(lk,JSON.stringify(m[mk]));haChg=true;}}
       if(haChg)paintHaHL();
       if(m._entry&&typeof m._entry==='object'&&JSON.stringify(m._entry)!==(ls('entry')||'{{}}')){{if((m._entry._t||0)>=(enAll()._t||0)){{ls('entry',JSON.stringify(m._entry));paintEnAll();}}else updateShared(r=>{{r._entry=enAll();}});}}  // 더 새 값만(바로 나가서 서버에 못 올라간 진입가가 옛 값에 덮이지 않게)
@@ -1721,7 +1721,7 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
   {{const pr=document.createElement('div'),pw=document.createElement('div'),lv=document.createElement('small');pr.className='hz-pr';lv.className='hz-live';lv.textContent=document.getElementById('bar-stamp')?.textContent||'';lv.onclick=e=>{{e.stopPropagation();refreshHa();}};price.before(pr);pw.append(price,lv);pr.append(pw,tabs);}}  // 큰 가격 밑에 실시간 갱신 시각(누르면 새로고침)  // 봉 버튼은 큰 가격 오른쪽 빈자리로(세로 공간 확보)
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
   if(curve){{curve.removeAttribute('style');delete curve.dataset.zoomViewBox;delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);
-    if(el.dataset.iqd&&!ls('iqz1')){{const m=hzzMap();delete m[el.dataset.k];m._t=Date.now();ls('hzz',JSON.stringify(m));ls('iqz1','1');if(ls('sync'))updateShared(x=>{{x._hzz=hzzMap();}});}}  // 인버스는 새로 짠 크기로 한 번 되돌림
+    if(el.dataset.iqd&&!ls('iqz1')){{const m=hzzMap();delete m[el.dataset.k];m._t=Date.now();ls('hzz',JSON.stringify(m));ls('iqz1','1');}}  // 인버스는 새로 짠 크기로 한 번 되돌림
     const zz=hzzMap()[el.dataset.k];if(Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01&&Math.abs(zz[1])<=5&&Math.abs(zz[2])<=5){{setHaZoom(d,...zz);}}}}  // 키워 둔 상태 그대로(봉 탭을 보다 와도)
   const preferred=ls('hz-v');
   let views=haCharts?.[el.dataset.k]||{{}},chosen='';
@@ -1773,9 +1773,9 @@ function setHaZoom(el,z,fx,fy){{const sv=el.querySelector('svg');if(!sv)return;i
   sv.style.transform=z>1.01?'translate('+fx*100+'%,'+fy*100+'%) scale('+z+')':'';el.classList.toggle('mk-zoomed',z>1.01);}}
 function hzzMap(){{try{{return JSON.parse(ls('hzz')||'{{}}');}}catch(e){{return {{}};}}}}
 function saveHzZoom(d){{const sv=d.querySelector('.hz-c svg'),m=hzzMap();if(!sv)return;const z=+(sv.dataset.z||1);if(z>1.05)m[d.dataset.k]=[z,+sv.dataset.fx,+sv.dataset.fy];else delete m[d.dataset.k];m._t=Date.now();
-  ls('hzz',JSON.stringify(m));if(ls('sync'))updateShared(x=>{{x._hzz=hzzMap();}});}}  // 크게 보기에서 손가락으로 키운 상태도 기억(다시 열면 그대로)
+  ls('hzz',JSON.stringify(m));}}  // 크게 보기에서 손가락으로 키운 상태도 기억(다시 열면 그대로)
 function saveHaZoom(el){{const m=haZoomMap(),sv=el.querySelector('svg'),z=+(sv.dataset.z||1);
-  if(z>1.01)m[el.dataset.k]=[z,+sv.dataset.fx,+sv.dataset.fy];else delete m[el.dataset.k];m._t=Date.now();ls('hzoom',JSON.stringify(m));if(ls('sync'))updateShared(x=>{{x._hzoom=haZoomMap();}});}}
+  if(z>1.01)m[el.dataset.k]=[z,+sv.dataset.fx,+sv.dataset.fy];else delete m[el.dataset.k];m._t=Date.now();ls('hzoom',JSON.stringify(m));}}
 var haLastQ=null;  // var: 아래 순서 적용(applyHa→paintHaHL)이 먼저 불려도 에러 안 나게. let 이면 순번 적용이 조용히 실패했음
 function haList(k){{try{{return JSON.parse(ls(k)||'[]');}}catch(e){{return [];}}}}
 function paintHaHL(){{let h=[];try{{h=JSON.parse(ls('hlha')||'[]');}}catch(e){{}}const zm=haZoomMap(),on=haList('ha-on'),off=haList('ha-off');
