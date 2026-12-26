@@ -2166,7 +2166,7 @@ function placeNps(cs){{const m=[];for(const c of cs){{const t=c.querySelector('.
     m.push([t,+d.getAttribute('cx'),w,c.querySelector('svg').viewBox.baseVal.width||200]);}}  // 먼저 전부 재고
   for(const [t,cx,w,vb] of m){{const right=cx+8+w<=vb-1,a=right?'start':'end',x=String(right?cx+8:cx-8);if(t.getAttribute('text-anchor')!==a)t.setAttribute('text-anchor',a);if(t.getAttribute('x')!==x)npX(t,x);}}for(const c of cs){{const text=c.querySelector('.mk-np'),dot=c.querySelector('.mk-d');if(text&&dot)placeZoomPrice(c,text,dot);}}}}  // 가격과 단계 글자가 겹치면 빈 자리로 옮김
 function haShown(){{return hapop&&!hapop.hidden?[...hapop.querySelectorAll('.mk[data-k]:not(.mk-off)')]:[];}}
-function paintHaLive(q){{haLastQ=q;if(!hapop||hapop.hidden)return;paintEnAll();hapop.querySelectorAll('.mk[data-s]').forEach(c=>{{const v=q[c.dataset.s];const t=npV(c.querySelector('.mk-np'));if(v&&t&&v[0]>0){{const s=haFmt(v[0],c.dataset.c||'');if(t.textContent!==s)t.textContent=s;npLo(c,v[0]);}}
+function paintHaLive(q){{haLastQ=q;if(!hapop)return;if(hapop.hidden){{hzLive();return;}}paintEnAll();hapop.querySelectorAll('.mk[data-s]').forEach(c=>{{const v=q[c.dataset.s];const t=npV(c.querySelector('.mk-np'));if(v&&t&&v[0]>0){{const s=haFmt(v[0],c.dataset.c||'');if(t.textContent!==s)t.textContent=s;npLo(c,v[0]);}}
   const g=c.querySelector('.mk-gp'),ap=+c.dataset.ap;if(g&&ap&&v&&v[0]>0){{const z=c.dataset.az,r=z?v[0]/ap-1:ap/v[0]-1;c.dataset.gp=r;const s=(z?'좌절 대비 ':'좌절까지 ')+(r>=0?'+':'')+Math.round(r*100)+'%';if(g.textContent!==s)g.textContent=s;}}if(v&&v[0]>0){{haDot(c.querySelector('svg'),v[0]);if(c.dataset.s==='SOXL')document.querySelectorAll('.mk-sx').forEach(x=>{{haDot(x,v[0]);const t=x.querySelector('text'),n=npV(c.querySelector('.mk-np'))?.textContent;if(t&&n&&t.textContent!==n)t.textContent=n;}});}}}});placeNps(haShown());hzLive();}}
 function hzSeq(el){{if(el.dataset.iqd)return'<small class="mk-s">반도체 고점→SOXS 바닥→<u>지금(상승)</u>→SOXL 바닥 = SOXS 새 논리</small>';const m=hapop.querySelector('.mk:not([data-k]) .mk-s'),st=+el.dataset.st;if(!m||!(st>=0))return'';return'<small class="mk-s">'+m.textContent.split('→').map((t,i)=>i===st?'<u>'+t+'</u>':t).join('→')+'</small>';}}
 function htxT(){{const on=ls('htx')==='0';ls('htx',on?'1':'0');document.querySelectorAll('.hz').forEach(x=>x.classList.toggle('tx-off',!on));if(ls('sync'))updateShared(x=>{{x._htx=on;}});}}  // 확대 화면 글자(전저·좌절까지·진입가) 끄고 켜기
@@ -2180,6 +2180,7 @@ function haDot(sv,v){{const p=(sv?.dataset.py||'').split(',').map(Number),d=sv?.
   const a=sv.querySelector('.mk-p'),s=a?.getAttribute('d');if(s)a.setAttribute('d',s.slice(0,s.lastIndexOf(',')+1)+y);}}
 function hzLive(){{const d=document.querySelector('.hz-b');if(!d||!haLastQ)return;  // 종목 크게 보기 위 가격·곡선 노란 가격도 실시간
   const c=[...hapop.querySelectorAll('.mk[data-k]')].find(c=>c.dataset.k===d.dataset.k),v=c&&haLastQ[c.dataset.s];if(!v||!(v[0]>0))return;
+  const cn=npV(c.querySelector('.mk-np'));if(cn)cn.textContent=haFmt(v[0],c.dataset.c||'');npLo(c,v[0]);  // 하 화면이 가려져 있어도 확대 화면 가격은 최신으로
   const p=d.querySelector('.hz-p'),s=v[0]>=100?Math.round(v[0]).toLocaleString():v[0].toFixed(2);if(p&&p.textContent!==s)p.textContent=s;
   const t=npV(d.querySelector('.hz-c .mk-np')),n=npV(c.querySelector('.mk-np'))?.textContent;if(t&&n&&t.textContent!==n)t.textContent=n;
   const zl=d.querySelector('.hz-c .np-lo'),cl=c.querySelector('.np-lo');if(zl&&cl&&zl.textContent!==cl.textContent)zl.textContent=cl.textContent;
@@ -2490,7 +2491,7 @@ barBoard.addEventListener('contextmenu',e=>{{if(e.target.closest('.tile'))e.prev
 setV(D[saved]?saved:'일');
 paintHL();
 repaint();pullT();setInterval(()=>{{if(document.visibilityState==='visible')pullT();}},15000);  // 웹·앱의 목표가와 평균 종목을 함께 가져옴
-pollLive();pollUpbit();setInterval(pollLive,15000);setInterval(pollUpbit,15000);
+pollLive(true);pollUpbit();setInterval(pollLive,15000);setInterval(pollUpbit,15000);
 try{{if(sessionStorage.rl){{sessionStorage.removeItem('rl');showRefreshToast('새로고침했습니다');}}}}catch(e){{}}
 try{{const k=sessionStorage.hzk,hb=sessionStorage.hab;sessionStorage.removeItem('hzk');sessionStorage.removeItem('hab');if(hb&&hapop&&hapop.hidden)document.getElementById('ha')?.click();if(k)setTimeout(()=>{{const c=[...document.querySelectorAll('.mk[data-k]')].find(x=>x.dataset.k===k);if(c&&!document.querySelector('.hz'))openHz(c);}},300);}}catch(e){{}}
 setInterval(()=>{{if(document.visibilityState==='visible')refreshBoard(false);}},{CFG["refresh_min"] * 60000});
