@@ -1722,7 +1722,7 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
   if(curve){{curve.removeAttribute('style');delete curve.dataset.zoomViewBox;delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);
     if(el.dataset.iqd&&!ls('iqz1')){{const m=hzzMap();delete m[el.dataset.k];m._t=Date.now();ls('hzz',JSON.stringify(m));ls('iqz1','1');if(ls('sync'))updateShared(x=>{{x._hzz=hzzMap();}});}}  // 인버스는 새로 짠 크기로 한 번 되돌림
-    const zz=hzzMap()[el.dataset.k];if(Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01&&Math.abs(zz[1])<=5&&Math.abs(zz[2])<=5){{Object.assign(curve.dataset,{{z:zz[0],fx:zz[1],fy:zz[2]}});curve.style.transformOrigin='0 0';curve.style.transform='translate('+zz[1]*100+'%,'+zz[2]*100+'%) scale('+zz[0]+')';d.classList.add('mk-zoomed');}}}}  // 키워 둔 상태 그대로(봉 탭을 보다 와도)
+    const zz=hzzMap()[el.dataset.k];if(Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01&&Math.abs(zz[1])<=5&&Math.abs(zz[2])<=5){{setHaZoom(d,...zz);}}}}  // 키워 둔 상태 그대로(봉 탭을 보다 와도)
   const preferred=ls('hz-v');
   let views=haCharts?.[el.dataset.k]||{{}},chosen='';
   const mounted=new Map();
@@ -1769,7 +1769,7 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
 let haP=null,haSkip=0;
 function haZoomMap(){{try{{return JSON.parse(ls('hzoom')||'{{}}');}}catch(e){{return {{}};}}}}
 function setHaZoom(el,z,fx,fy){{const sv=el.querySelector('svg');if(!sv)return;if(!(z>1.01)||Math.abs(fx)>5||Math.abs(fy)>5){{z=1;fx=0;fy=0;}}
-  Object.assign(sv.dataset,{{z,fx,fy}});sv.style.transformOrigin='0 0';
+  if(!Number.isFinite(z)||!Number.isFinite(fx)||!Number.isFinite(fy)){{z=1;fx=fy=0;}}z=Math.min(8,z);fx=Math.min(0,Math.max(1-z,fx));fy=Math.min(0,Math.max(1-z,fy));Object.assign(sv.dataset,{{z,fx,fy}});sv.style.transformBox='border-box';sv.style.transformOrigin='0 0';
   sv.style.transform=z>1.01?'translate('+fx*100+'%,'+fy*100+'%) scale('+z+')':'';el.classList.toggle('mk-zoomed',z>1.01);}}
 function hzzMap(){{try{{return JSON.parse(ls('hzz')||'{{}}');}}catch(e){{return {{}};}}}}
 function saveHzZoom(d){{const sv=d.querySelector('.hz-c svg'),m=hzzMap();if(!sv)return;const z=+(sv.dataset.z||1);if(z>1.05)m[d.dataset.k]=[z,+sv.dataset.fx,+sv.dataset.fy];else delete m[d.dataset.k];m._t=Date.now();
