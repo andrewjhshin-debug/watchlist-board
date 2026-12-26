@@ -1714,7 +1714,7 @@ function fitDesktopHaChart(svg){{
   svg.setAttribute('viewBox',innerWidth>600?[x-12,y-16,width+24,height+44].join(' '):original);
 }}
 addEventListener('resize',()=>document.querySelectorAll('.hz-b.hz-h1 .hz-c>svg').forEach(fitDesktopHaChart));
-function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차트는 도착하면 연결
+function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 표시하고 추가 봉 차트는 도착하면 연결
   const d=document.createElement('div');d.className='hz hz-b'+(ls('htx')==='0'?' tx-off':'');d.dataset.k=el.dataset.k;
   d.innerHTML='<div class="hz-h">'+el.querySelector('b').outerHTML.replace(/<u[^>]*>[^<]*<\/u>/,m=>el.dataset.iqd?'<u style="color:#7fd0ff;background:#0b2a3a">상승</u>':m)+'<span>✕</span></div>'+(el.querySelector('.mk-w')?.outerHTML||'')+hzSeq(el)+'<div class="hz-p"></div><small class="hz-s"></small><div class="hz-t"></div><div class="hz-enr"><span class="hz-enw"><span class="hz-enl"></span><span class="hz-zl"></span><span class="hz-zl hz-zd"></span></span><span class="hz-bs"><button class="hz-en" type="button">진입가</button><button class="hz-aa" type="button" onclick="event.stopPropagation();htxT()">Aa</button></span></div><div class="hz-c"></div>'+hzDots(el);
   const tabs=d.querySelector('.hz-t'),chart=d.querySelector('.hz-c'),price=d.querySelector('.hz-p');
@@ -1722,7 +1722,8 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
   if(curve){{curve.removeAttribute('style');delete curve.dataset.zoomViewBox;delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);
     if(el.dataset.iqd&&!ls('iqz1')){{const m=hzzMap();delete m[el.dataset.k];m._t=Date.now();ls('hzz',JSON.stringify(m));ls('iqz1','1');}}  // 인버스는 새로 짠 크기로 한 번 되돌림
-    const zz=hzzMap()[el.dataset.k];if(Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01&&Math.abs(zz[1])<=5&&Math.abs(zz[2])<=5){{setHaZoom(d,...zz);}}}}  // 키워 둔 상태 그대로(봉 탭을 보다 와도)
+  }}
+  const zz=hzzMap()[el.dataset.k]||haZoomMap()[el.dataset.k];  // 키워 둔 상태 그대로(봉 탭을 보다 와도)
   const preferred=ls('hz-v');
   let views=haCharts?.[el.dataset.k]||{{}},chosen='';
   const mounted=new Map();
@@ -1738,6 +1739,7 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
     if(k==='하')fitDesktopHaChart(view);
     if(view)chart.replaceChildren(view);
     else chart.textContent='차트 없음';
+    if(k==='하'&&view&&Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01)setHaZoom(d,...zz);
     chosen=k;
     d.classList.toggle('hz-h1',k==='하');
     d.querySelector('.hz-s').textContent=HZ_DESC[k]+(k==='하'?'':' · 초록선 = 주봉으로 맞춘 민스키 곡선');
@@ -1751,7 +1753,7 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
     const button=e.target.closest('button');
     if(button){{ls('hz-v',button.dataset.v);show(button.dataset.v);}}
   }};
-  d.onclick=()=>{{if(Date.now()<haSkip)return;if(d.classList.contains('mk-zoomed')){{setHaZoom(d,1,0,0);saveHzZoom(d);return;}}history.back();}};  // 확대 중이면 원래 크기, 아니면 닫기
+  d.onclick=()=>{{if(Date.now()<haSkip)return;saveHzZoom(d);history.back();}};  // 확대 중이면 원래 크기, 아니면 닫기
   document.body.appendChild(d);history.pushState({{pop:1}},'');ls('hm','k:'+el.dataset.k);if(curve&&!el.dataset.iqd)document.fonts.ready.then(()=>{{requestAnimationFrame(()=>hzFill(curve));setTimeout(()=>hzFill(curve),400);}});
   price.textContent=views.last||tileBySym.get(el.dataset.s)?.querySelector('.price').textContent||npV(el.querySelector('.mk-np'))?.textContent||'';
   paintTabs();
@@ -1770,7 +1772,7 @@ let haP=null,haSkip=0;
 function haZoomMap(){{try{{return JSON.parse(ls('hzoom')||'{{}}');}}catch(e){{return {{}};}}}}
 function setHaZoom(el,z,fx,fy){{const sv=el.querySelector('svg');if(!sv)return;if(!(z>1.01)||Math.abs(fx)>5||Math.abs(fy)>5){{z=1;fx=0;fy=0;}}
   if(!Number.isFinite(z)||!Number.isFinite(fx)||!Number.isFinite(fy)){{z=1;fx=fy=0;}}z=Math.min(8,z);fx=Math.min(0,Math.max(1-z,fx));fy=Math.min(0,Math.max(1-z,fy));Object.assign(sv.dataset,{{z,fx,fy}});sv.style.transformBox='border-box';sv.style.transformOrigin='0 0';
-  sv.style.transform=z>1.01?'translate('+fx*100+'%,'+fy*100+'%) scale('+z+')':'';el.classList.toggle('mk-zoomed',z>1.01);}}
+  sv.style.transform=z>1.01?'translate('+fx*100+'%,'+fy*100+'%) scale('+z+')':'';el.classList.toggle('mk-zoomed',z>1.01);if(el.matches('.hz-b'))saveHzZoom(el);}}
 function hzzMap(){{try{{return JSON.parse(ls('hzz')||'{{}}');}}catch(e){{return {{}};}}}}
 function saveHzZoom(d){{const sv=d.querySelector('.hz-c svg'),m=hzzMap();if(!sv)return;const z=+(sv.dataset.z||1);if(z>1.05)m[d.dataset.k]=[z,+sv.dataset.fx,+sv.dataset.fy];else delete m[d.dataset.k];m._t=Date.now();
   ls('hzz',JSON.stringify(m));}}  // 크게 보기에서 손가락으로 키운 상태도 기억(다시 열면 그대로)
@@ -1905,9 +1907,10 @@ if(hapop){{
   document.addEventListener('pointerup',e=>{{if(!dg)return;if(dg.m){{saveHzZoom(dg.el);const k=ev=>{{ev.stopPropagation();ev.preventDefault();}};addEventListener('click',k,{{capture:true,once:true}});setTimeout(()=>removeEventListener('click',k,true),50);}}dg=null;}});
 }}
 document.getElementById('pct').onclick=showPct;
-addEventListener('popstate',()=>{{const charts=document.querySelectorAll('.tile.zoom');charts.forEach(e=>e.classList.remove('zoom'));
+addEventListener('pagehide',()=>{{document.querySelectorAll('.hz-b').forEach(saveHzZoom);}});
+addEventListener('popstate',()=>{{document.querySelectorAll('.hz-b').forEach(saveHzZoom);const charts=document.querySelectorAll('.tile.zoom');charts.forEach(e=>e.classList.remove('zoom'));
   if(charts.length)showVisibleCharts();
-  const hp=document.querySelector('.hpick');if(hp){{hp._close();return;}}const hz=document.querySelector('.hz');if(hz){{hz.remove();return;}}document.querySelectorAll('.avgpop').forEach(d=>d.remove());}});  // 큰 창 닫는 뒤로가기는 큰 % 를 안 지움
+  const hp=document.querySelector('.hpick');if(hp){{hp._close();return;}}const hz=document.querySelector('.hz');if(hz){{ls('hz-open','');hz.remove();return;}}document.querySelectorAll('.avgpop').forEach(d=>d.remove());}});  // 큰 창 닫는 뒤로가기는 큰 % 를 안 지움
 // 목표 평균 색 10단계(10% 단위): 0~40% 초록 4단계(낮을수록 진함) → 노랑 → 주황 → 빨강
 const AC=['#00ff3c','#3dff5a','#7dff6e','#b4ff7a','#e6f04a','#ffd23f','#ffaa33','#ff8a3c','#ff6a50','#ff4d6d'];
 const AVG_CATALOG={avg_catalog};
@@ -2498,6 +2501,7 @@ document.addEventListener('visibilitychange',()=>{{if(document.visibilityState==
 addEventListener('pageshow',e=>{{if(e.persisted){{hiddenAt=0;resume();}}}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{{updateViaCache:'none'}}).catch(()=>{{}});
 document.querySelectorAll('.mk svg').forEach(invFit);
+{{const key=ls('hz-open');const card=key&&Array.from(hapop?.querySelectorAll('.mk[data-k]')||[]).find(c=>c.dataset.k===key);if(card&&!document.querySelector('.hz'))openHz(card);}}
 </script></body></html>'''
     (ROOT / "index.html").write_text(page, encoding="utf-8")
 
