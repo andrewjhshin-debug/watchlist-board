@@ -1724,17 +1724,15 @@ function fitDesktopHaChart(svg){{
   const [x,y,width,height]=original.split(/[ ,]+/).map(Number);
   svg.setAttribute('viewBox',innerWidth>600?[x-12,y-16,width+24,height+44].join(' '):original);
 }}
-addEventListener('resize',()=>document.querySelectorAll('.hz-b.hz-h1 .hz-c>svg').forEach(fitDesktopHaChart));
 function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 표시하고 추가 봉 차트는 도착하면 연결
   const d=document.createElement('div');d.className='hz hz-b'+(ls('htx')==='0'?' tx-off':'');d.dataset.k=el.dataset.k;
   d.innerHTML='<div class="hz-h">'+el.querySelector('b').outerHTML.replace(/<u[^>]*>[^<]*<\\/u>/,m=>el.dataset.iqd?'<u style="color:#7fd0ff;background:#0b2a3a">상승</u>':m)+'<span>✕</span></div>'+(el.querySelector('.mk-w')?.outerHTML||'')+hzSeq(el)+'<div class="hz-p"></div><small class="hz-s"></small><div class="hz-t"></div><div class="hz-enr"><span class="hz-enw"><span class="hz-enl"></span><span class="hz-zl"></span><span class="hz-zl hz-zd"></span></span><span class="hz-bs"><button class="hz-en" type="button">진입가</button><button class="hz-aa" type="button" onclick="event.stopPropagation();htxT()">Aa</button></span></div><div class="hz-c"></div>'+hzDots(el);
   const tabs=d.querySelector('.hz-t'),chart=d.querySelector('.hz-c'),price=d.querySelector('.hz-p');
   {{const pr=document.createElement('div'),pw=document.createElement('div'),lv=document.createElement('small');pr.className='hz-pr';lv.className='hz-live';lv.textContent=document.getElementById('bar-stamp')?.textContent||'';lv.onclick=e=>{{e.stopPropagation();refreshHa();}};price.before(pr);pw.append(price,lv);pr.append(pw,tabs);}}  // 큰 가격 밑에 실시간 갱신 시각(누르면 새로고침)  // 봉 버튼은 큰 가격 오른쪽 빈자리로(세로 공간 확보)
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
-  if(curve){{curve.removeAttribute('style');delete curve.dataset.zoomViewBox;delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);
+  if(curve){{curve.removeAttribute('style');delete curve.dataset.zoomViewBox;delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);if(!el.dataset.iqd)curve._raw=[curve.innerHTML,curve.getAttribute('viewBox'),curve.dataset.py||''];  // 크기 맞춤은 늘 이 원본에서 다시 시작(다시 열어도 똑같은 모양)
     if(el.dataset.iqd&&!ls('iqz1')){{const m=hzzMap();delete m[el.dataset.k];m._t=Date.now();ls('hzz',JSON.stringify(m));ls('iqz1','1');}}  // 인버스는 새로 짠 크기로 한 번 되돌림
   }}
-  const zz=hzzMap()[el.dataset.k]||haZoomMap()[el.dataset.k];  // 키워 둔 상태 그대로(봉 탭을 보다 와도)
   const preferred=ls('hz-v');
   let views=haCharts?.[el.dataset.k]||{{}},chosen='';
   const mounted=new Map();
@@ -1747,10 +1745,10 @@ function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 
       mounted.set(k,template.content.firstElementChild);
     }}
     const view=mounted.get(k);
-    if(k==='하')fitDesktopHaChart(view);
+    if(k==='하'&&!view._raw)fitDesktopHaChart(view);
     if(view)chart.replaceChildren(view);
     else chart.textContent='차트 없음';
-    if(k==='하'&&view&&Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01)requestAnimationFrame(()=>{{if(d.isConnected&&chart.contains(view))setHaZoom(d,...zz);}});
+    if(k==='하'&&view)requestAnimationFrame(()=>{{const zz=hzzMap()[el.dataset.k];if(d.isConnected&&chart.contains(view)&&Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite))setHaZoom(d,...zz);if(d.isConnected&&chart.contains(view))hzRefit(view);}});  // 나갈 때 보던 확대 위치 그대로(봉 탭을 보다 와도)
     chosen=k;
     d.classList.toggle('hz-h1',k==='하');
     d.querySelector('.hz-s').textContent=HZ_DESC[k]+(k==='하'?'':' · 초록선 = 주봉으로 맞춘 민스키 곡선');
@@ -1764,8 +1762,8 @@ function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 
     const button=e.target.closest('button');
     if(button){{ls('hz-v',button.dataset.v);show(button.dataset.v);}}
   }};
-  d.onclick=()=>{{if(Date.now()<haSkip)return;saveHzZoom(d);history.back();}};  // 확대 중이면 원래 크기, 아니면 닫기
-  document.body.appendChild(d);history.pushState({{pop:1}},'');ls('hm','k:'+el.dataset.k);if(curve&&!el.dataset.iqd)document.fonts.ready.then(()=>{{requestAnimationFrame(()=>hzFill(curve));setTimeout(()=>hzFill(curve),400);}});
+  d.onclick=e=>{{if(Date.now()<haSkip)return;if(d.classList.contains('mk-zoomed')&&d.classList.contains('hz-h1')&&!e.target.closest('.hz-h span')){{setHaZoom(d,1,0,0);return;}}saveHzZoom(d);history.back();}};  // 확대 중이면 원래 크기, 아니면 닫기
+  document.body.appendChild(d);history.pushState({{pop:1}},'');ls('hm','k:'+el.dataset.k);if(curve){{new ResizeObserver(()=>hzRefit(curve)).observe(chart);document.fonts.ready.then(()=>hzRefit(curve));}}
   price.textContent=views.last||tileBySym.get(el.dataset.s)?.querySelector('.price').textContent||npV(el.querySelector('.mk-np'))?.textContent||'';
   paintTabs();
   if(keys().length)show(keys().includes(preferred)?preferred:keys()[0]);
@@ -1781,11 +1779,11 @@ function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 
 // 하: 칸을 꾹 눌러 끌면 순서 바뀜(모델 칸은 늘 맨 앞). 동기화 문서 _haOrder 로 기기끼리 공유
 let haP=null,haSkip=0;
 function haZoomMap(){{try{{return JSON.parse(ls('hzoom')||'{{}}');}}catch(e){{return {{}};}}}}
-function setHaZoom(el,z,fx,fy){{const sv=el.querySelector('svg');if(!sv)return;if(!(z>1.01)||Math.abs(fx)>5||Math.abs(fy)>5){{z=1;fx=0;fy=0;}}
-  if(!Number.isFinite(z)||!Number.isFinite(fx)||!Number.isFinite(fy)){{z=1;fx=fy=0;}}z=Math.min(8,z);fx=Math.min(0,Math.max(1-z,fx));fy=Math.min(0,Math.max(1-z,fy));Object.assign(sv.dataset,{{z,fx,fy}});sv.style.transformBox='border-box';sv.style.transformOrigin='0 0';
-  sv.style.transform=z>1.01?'translate('+(fx*sv.clientWidth)+'px,'+(fy*sv.clientHeight)+'px) scale('+z+')':'';el.classList.toggle('mk-zoomed',z>1.01);if(el.matches('.hz-b'))saveHzZoom(el);}}
+function setHaZoom(el,z,fx,fy){{const sv=el.querySelector('svg');if(!sv)return;const big=el.matches('.hz-b');if(!big&&!(z>1.01)||Math.abs(fx)>5||Math.abs(fy)>5){{z=1;fx=0;fy=0;}}
+  if(!Number.isFinite(z)||!Number.isFinite(fx)||!Number.isFinite(fy)){{z=1;fx=fy=0;}}if(big){{z=Math.min(5,Math.max(.5,z));fx=Math.min(.8,Math.max(.2-z,fx));fy=Math.min(.8,Math.max(.2-z,fy));}}else{{z=Math.min(8,z);fx=Math.min(0,Math.max(1-z,fx));fy=Math.min(0,Math.max(1-z,fy));}}const on=z>1.01||big&&(z<.99||!!fx||!!fy),cs=on?getComputedStyle(sv):0;Object.assign(sv.dataset,{{z,fx,fy}});sv.style.transformBox='border-box';sv.style.transformOrigin='0 0';
+  sv.style.transform=on?'translate('+(fx*parseFloat(cs.width))+'px,'+(fy*parseFloat(cs.height))+'px) scale('+z+')':'';el.classList.toggle('mk-zoomed',on);if(big)saveHzZoom(el);}}
 function hzzMap(){{try{{return JSON.parse(ls('hzz')||'{{}}');}}catch(e){{return {{}};}}}}
-function saveHzZoom(d){{const sv=d.querySelector('.hz-c svg'),m=hzzMap();if(!sv)return;const z=+(sv.dataset.z||1);if(z>1.05)m[d.dataset.k]=[z,+sv.dataset.fx,+sv.dataset.fy];else delete m[d.dataset.k];m._t=Date.now();
+function saveHzZoom(d){{const sv=d.querySelector('.hz-c svg'),m=hzzMap();if(!sv||!sv.dataset.z||!d.classList.contains('hz-h1'))return;const z=+sv.dataset.z,x=+sv.dataset.fx,y=+sv.dataset.fy;if(z!==1||x||y)m[d.dataset.k]=[z,x,y];else delete m[d.dataset.k];m._t=Date.now();
   ls('hzz',JSON.stringify(m));}}  // 크게 보기에서 손가락으로 키운 상태도 기억(다시 열면 그대로)
 function saveHaZoom(el){{const m=haZoomMap(),sv=el.querySelector('svg'),z=+(sv.dataset.z||1);
   if(z>1.01)m[el.dataset.k]=[z,+sv.dataset.fx,+sv.dataset.fy];else delete m[el.dataset.k];m._t=Date.now();ls('hzoom',JSON.stringify(m));}}
@@ -1897,8 +1895,8 @@ if(hapop){{
     const z=+(svg.dataset.z||1),sr=svg.getBoundingClientRect(),w=sr.width/z,h=sr.height/z,tx=+(svg.dataset.fx||0)*w,ty=+(svg.dataset.fy||0)*h,o=[sr.left-tx,sr.top-ty],m=mid(e.touches,o);
     pz={{el,svg,o,w,h,d0:dist(e.touches),z0:z,p:[(m[0]-tx)/z,(m[1]-ty)/z]}};}},{{capture:true,passive:true}});
   document.addEventListener('touchmove',e=>{{if(!pz||e.touches.length!==2)return;e.preventDefault();
-    const z=Math.max(1,Math.min(5,pz.z0*dist(e.touches)/pz.d0)),m=mid(e.touches,pz.o),tx=m[0]-pz.p[0]*z,ty=m[1]-pz.p[1]*z,sv=pz.svg;
-    setHaZoom(pz.el,Math.max(1.02,z),tx/pz.w,ty/pz.h);}},{{capture:true,passive:false}});
+    const z=Math.max(pz.el.matches('.hz-b')?.5:1.02,Math.min(5,pz.z0*dist(e.touches)/pz.d0)),m=mid(e.touches,pz.o),tx=m[0]-pz.p[0]*z,ty=m[1]-pz.p[1]*z,sv=pz.svg;
+    setHaZoom(pz.el,z,tx/pz.w,ty/pz.h);}},{{capture:true,passive:false}});
   document.addEventListener('touchend',e=>{{if(pz&&e.touches.length<2){{if(!pz.el.classList.contains('hz'))saveHaZoom(pz.el);else saveHzZoom(pz.el);pz=null;haSkip=Date.now()+400;}}}},{{capture:true}});
   // 노트북 터치패드 두 손가락 벌리기(=Ctrl+휠)·Ctrl+마우스휠: 커서 자리 중심으로 확대/축소
   let wzT=null;const wSave=el=>{{if(!el.classList.contains('hz'))saveHaZoom(el);else saveHzZoom(el);}};document.addEventListener('wheel',e=>{{const el=hzPick(e),svg=el?.querySelector('svg');if(!svg)return;
@@ -2087,17 +2085,18 @@ function enFit(svg){{const t=svg.querySelector('.en-t'),c=svg.querySelector('.en
   const ov=b=>others.reduce((s,o)=>s+Math.max(0,Math.min(b.x+b.width,o.x+o.width)-Math.max(b.x,o.x))*Math.max(0,Math.min(b.y+b.height,o.y+o.height)-Math.max(b.y,o.y)),0)+(b.x<0||b.x+b.width>200?1e6:0);t.style.display='';let best=null;
   for(const [tx,ty,an] of [[x+7,y+3,'start'],[197,y+15,'end'],[197,y-9,'end'],[x-7,y+3,'end'],[x,y+15,'middle'],[x,y-9,'middle'],[197,y+27,'end'],[197,y-21,'end'],[x,y+27,'middle'],[x,y-21,'middle'],[x-7,y+15,'end'],[x-7,y-9,'end']]){{t.setAttribute('x',tx.toFixed(1));t.setAttribute('y',ty.toFixed(1));t.style.textAnchor=an;const o=ov(t.getBBox());if(!o)return;if(!best||o<best[0])best=[o,tx,ty,an];}}
   t.setAttribute('x',best[1].toFixed(1));t.setAttribute('y',best[2].toFixed(1));t.style.textAnchor=best[3];}}  // 다 겹치면 가장 덜 겹치는 자리(숨기지 않음)  // 점 옆엔 가격만, 수익률 줄은 확대 화면 진입가 버튼 왼쪽
-function iqTxt(c){{const q=(c.dataset.iqp||'').split(',').map(Number),v=parseFloat((c.querySelector('.np-v')?.textContent||'').replace(/[^\\d.]/g,''));if(q.length<2||!(v>0)||!c.dataset.iqd)return'';return'새 논리 '+c.dataset.iqd.slice(2,7).replace('-','.')+'까지 '+(q[0]>=v?'+':'')+Math.round((q[0]/v-1)*100)+'~'+(q[0]<v&&q[1]>=v?'+':'')+Math.round((q[1]/v-1)*100)+'%';}}  // 인버스: 하늘 점(반도체 바닥 때 꼭대기)까지
+function iqTxt(c){{const q=(c.dataset.iqp||'').split(',').map(Number),v=parseFloat((c.querySelector('.np-v')?.textContent||'').replace(/[^\\d.]/g,''));if(q.length<2||!(v>0)||!c.dataset.iqd)return'';return'새 논리 '+c.dataset.iqd.slice(2,7).replace('-','.')+'까지 '+(q[0]>=v?'+':'')+Math.round((q[0]/v-1)*100)+'~'+Math.round((q[1]/v-1)*100)+'%';}}  // 인버스: 하늘 점(반도체 바닥 때 꼭대기)까지
 function paintEnAll(){{if(!hapop||enDrag)return;const cells=[...hapop.querySelectorAll('.mk[data-s]')];cells.forEach(c=>{{const v=c.querySelector('svg[data-py]');if(v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');}}}});
   document.querySelectorAll('.hz').forEach(d=>{{const c=cells.find(x=>x.dataset.k===d.dataset.k),v=d.querySelector('.hz-c svg[data-py]');if(c&&v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');requestAnimationFrame(()=>enFit(v));}}
     const l=d.querySelector('.hz-enl');if(l)l.textContent=v?.dataset.en||c?.querySelector('svg[data-py]')?.dataset.en||'';
     const zl=d.querySelector('.hz-zl');if(zl){{zl.textContent=(c&&iqTxt(c))||c?.querySelector('.mk-gp')?.textContent||'';zl.style.color=c?.dataset.iqd?'#7fd0ff':'';zl.style.fontSize=c?.dataset.iqd?'24px':'';}}const zq=d.querySelector('.hz-zd');if(zq)zq.style.fontSize=c?.dataset.iqd?'24px':'';const zd=d.querySelector('.hz-zd');if(zd)zd.textContent=d.querySelector('.hz-dd .dd-t')?.textContent||'';}});}}
-let hzPin=null;const hzM=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2],hzD=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-document.addEventListener('touchstart',e=>{{const c=e.target.closest?.('.hz .hz-c');if(!c||e.touches.length!==2)return;const v=c.querySelector('svg');if(!v)return;const z=+v.dataset.zs||1,tx=+v.dataset.tx||0,ty=+v.dataset.ty||0,R=c.getBoundingClientRect(),[mx,my]=hzM(e.touches);hzPin={{v,R,d:hzD(e.touches),z,px:(mx-R.left-tx)/z,py:(my-R.top-ty)/z}};}},{{passive:true}});  // 크게 보기: 두 손가락 사이 지점을 기준으로 줄이기/키우기
-document.addEventListener('touchmove',e=>{{if(!hzPin||e.touches.length!==2)return;e.preventDefault();const P=hzPin,z=Math.min(4,Math.max(.5,P.z*hzD(e.touches)/P.d)),[mx,my]=hzM(e.touches),tx=mx-P.R.left-P.px*z,ty=my-P.R.top-P.py*z;Object.assign(P.v.dataset,{{zs:z,tx,ty}});P.v.style.transformOrigin='0 0';P.v.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')';}},{{passive:false}});
-document.addEventListener('touchend',e=>{{if(e.touches.length<2)hzPin=null;}},{{passive:true}});
-function hzFill(v){{if(!v.isConnected)return;const b=v.getBoundingClientRect(),vb=v.viewBox.baseVal;if(!b.width||!vb.width)return;if(b.width>b.height){{const r=Math.min(b.width/b.height,1.8),w=vb.height*r;v.style.width=Math.round(b.height*r)+'px';v.style.margin='0 auto';v.setAttribute('viewBox',(vb.x-(w-vb.width)/2).toFixed(1)+' '+vb.y+' '+w.toFixed(1)+' '+vb.height);requestAnimationFrame(()=>{{hzWide(v);placeNps([v.closest('.hz-c')]);}});return;}}  // 웹(가로로 넓은 화면): 글자 비율 유지, 가로 1.8배까지만 펼침. 확대 화면: 남는 세로 공간만큼 곡선을 위아래로 더 늘림
-  const want=vb.width*b.height/b.width;delete v.dataset.st;hzStretch(v,want/vb.height,1);const c=v.viewBox.baseVal;v.setAttribute('viewBox',c.x+' '+(c.y+(c.height-want)/2).toFixed(1)+' '+c.width+' '+want.toFixed(1));requestAnimationFrame(()=>{{hzMax(v);placeNps([v.closest('.hz-c')]);}});}}
+function hzFlat(v,f){{v.style.transform='';try{{f();}}finally{{const d=v.closest('.hz-b'),q=v.dataset;if(d&&q.z)setHaZoom(d,+q.z,+q.fx,+q.fy);}}}}  // 확대된 채로 크기를 재면 모양이 틀어지므로 잠깐 풀었다가 되돌림
+document.fonts.addEventListener('loadingdone',()=>{{const v=document.querySelector('.hz-b.hz-h1 .hz-c svg');if(v)hzRefit(v);}});  // 글꼴이 늦게 와도 글자 폭에 맞춰 다시
+function hzRefit(v){{if(!v.isConnected)return;  // 칸 크기가 정해지거나 바뀔 때마다: 원본 → 칸에 맞춤 → 보던 확대 위치
+  hzFlat(v,()=>{{if(!v._raw){{fitDesktopHaChart(v);return;}}[v.innerHTML,v.dataset.py]=[v._raw[0],v._raw[2]];v.setAttribute('viewBox',v._raw[1]);v.style.width=v.style.margin='';delete v.dataset.st;delete v.dataset.zoomViewBox;fitDesktopHaChart(v);hzFill(v);}});
+  if(v._raw){{hzLive();paintEnAll();}}}}
+function hzFill(v){{const b=v.getBoundingClientRect(),vb=v.viewBox.baseVal;if(!b.width||!vb.width)return;if(b.width>b.height){{const r=Math.min(b.width/b.height,1.8),w=vb.height*r;v.style.width=Math.round(b.height*r)+'px';v.style.margin='0 auto';v.setAttribute('viewBox',(vb.x-(w-vb.width)/2).toFixed(1)+' '+vb.y+' '+w.toFixed(1)+' '+vb.height);hzWide(v);placeNps([v.closest('.hz-c')]);return;}}  // 웹(가로로 넓은 화면): 글자 비율 유지, 가로 1.8배까지만 펼침. 확대 화면: 남는 세로 공간만큼 곡선을 위아래로 더 늘림
+  const want=vb.width*b.height/b.width;delete v.dataset.st;hzStretch(v,want/vb.height,1);const c=v.viewBox.baseVal;v.setAttribute('viewBox',c.x+' '+(c.y+(c.height-want)/2).toFixed(1)+' '+c.width+' '+want.toFixed(1));hzMax(v);placeNps([v.closest('.hz-c')]);}}
 function hzMax(v){{const B=v.getBoundingClientRect(),p=v.querySelector('.mk-p');if(!p||!B.height)return;const q=v.querySelector('.mk-c')?.getBoundingClientRect(),P0=p.getBoundingClientRect(),P={{top:Math.min(P0.top,q?.height?q.top:1e9),bottom:Math.max(P0.bottom,q?.height?q.bottom:-1e9)}};P.height=P.bottom-P.top;if(!P.height)return;  // 빨간 선이 짧은 종목(상장 초기)은 초록 곡선까지 합쳐 잼. 글자까지 포함해 위아래 끝이 칸 끝에 닿도록 곡선을 더 늘림
   const ext=()=>{{let t=1e9,b=-1e9;v.querySelectorAll('text,circle,path').forEach(e=>{{const r=e.getBoundingClientRect();if(r.height){{t=Math.min(t,r.top);b=Math.max(b,r.bottom);}}}});return [t,b];}};
   const m=6,[t,b]=ext(),k=(B.height-(P.top-t)-(b-P.bottom)-2*m)/P.height;if(!(k>1.02||k<.98)){{const c=v.viewBox.baseVal,s=B.width/c.width;v.setAttribute('viewBox',c.x+' '+(c.y+(t-B.top-m)/s).toFixed(1)+' '+c.width+' '+c.height);hzWide(v);return;}}const c=v.viewBox.baseVal,H=c.height,s=B.width/c.width;
