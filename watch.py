@@ -116,8 +116,17 @@ KIS = "https://openapi.koreainvestment.com:9443"
 KIS_FILE = ROOT / ".kis.json"
 
 
+def load_json(p) -> dict:
+    """저장 파일 읽기. 없거나, 쓰는 도중 끊겨 깨졌으면 빈 값으로 새로 시작."""
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except ValueError:
+        print("  저장 파일 깨짐 → 새로 시작:", p.name)
+        return {}
+
+
 def kis_state() -> dict:
-    return json.loads(KIS_FILE.read_text(encoding="utf-8")) if KIS_FILE.exists() else {}
+    return load_json(KIS_FILE)
 
 
 def kis_headers(tr_id: str) -> dict | None:
@@ -149,8 +158,9 @@ def day_quote(sym: str) -> tuple[float, float] | None:
         last = float(out.get("last") or 0)
         if last > 0:
             st = kis_state()
-            st.setdefault("ex", {})[sym] = ex
-            KIS_FILE.write_text(json.dumps(st), encoding="utf-8")
+            if st.get("ex", {}).get(sym) != ex:  # 바뀔 때만 씀(여럿이 동시에 쓰면 읽는 쪽이 깨진 파일을 봄)
+                st.setdefault("ex", {})[sym] = ex
+                KIS_FILE.write_text(json.dumps(st), encoding="utf-8")
             return last, float(out.get("base") or 0)
     return None
 
@@ -256,7 +266,7 @@ def quote(sym: str) -> tuple[float, float]:
             print("  한투 주간거래 실패:", sym, type(e).__name__)  # 키·토큰이 로그에 찍히지 않게 종류만
     if not sym.startswith("^") and "=" not in sym and "." not in sym:  # 미국 개별 종목·ETF
         last_t = (d.get("timestamp") or [0])[-1]
-        if time.time() - last_t > 600:  # 야후 1분봉이 10분 넘게 멈춤(프리장 첫 시간 등) → 나스닥 마지막 체결로
+        if time.time() - last_t > 600 and not os.environ.get("GITHUB_ACTIONS"):  # 야후 1분봉이 10분 넘게 멈춤(프리장 첫 시간 등) → 나스닥 마지막 체결로
             try:
                 nq = nasdaq_quote(sym, m.get("gmtoffset", -18000))
                 if nq and nq[2] > last_t:
@@ -929,13 +939,13 @@ def minsky_html() -> str:
     spans = {}  # 종목별 곡선 구간(ts, te, 주 수) → 레버를 본주 시간축에 얹을 때
     zd, sx = None, ""  # sx: 모델 크게 보기에서 겹쳐 볼 SOXL 선(모델 좌표)
     xcache_p = ROOT / "ha_extra_cache.json"
-    xcache = json.loads(xcache_p.read_text(encoding="utf-8")) if xcache_p.exists() else {}
+    xcache = load_json(xcache_p)
     adjb = {}  # 본주 조정치(지금 대비 비율, 날짜) → 레버리지는 이걸 2배로
     alog_p = ROOT / "adj_log.json"
     alog = json.loads(alog_p.read_text(encoding="utf-8")) if alog_p.exists() else {}
 
     raw_p = ROOT / "adj_raw.json"  # 빌드마다 새로 계산한 값(이틀치) → 손떨방 재료. 회차 사이엔 actions 캐시로 이어받음
-    raw = json.loads(raw_p.read_text(encoding="utf-8")) if raw_p.exists() else {}
+    raw = load_json(raw_p)
     raw_seen, shown_c = set(), {}
     TAG = ADJ_TAG
 
@@ -1716,7 +1726,7 @@ function fitDesktopHaChart(svg){{
 addEventListener('resize',()=>document.querySelectorAll('.hz-b.hz-h1 .hz-c>svg').forEach(fitDesktopHaChart));
 function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 표시하고 추가 봉 차트는 도착하면 연결
   const d=document.createElement('div');d.className='hz hz-b'+(ls('htx')==='0'?' tx-off':'');d.dataset.k=el.dataset.k;
-  d.innerHTML='<div class="hz-h">'+el.querySelector('b').outerHTML.replace(/<u[^>]*>[^<]*<\/u>/,m=>el.dataset.iqd?'<u style="color:#7fd0ff;background:#0b2a3a">상승</u>':m)+'<span>✕</span></div>'+(el.querySelector('.mk-w')?.outerHTML||'')+hzSeq(el)+'<div class="hz-p"></div><small class="hz-s"></small><div class="hz-t"></div><div class="hz-enr"><span class="hz-enw"><span class="hz-enl"></span><span class="hz-zl"></span><span class="hz-zl hz-zd"></span></span><span class="hz-bs"><button class="hz-en" type="button">진입가</button><button class="hz-aa" type="button" onclick="event.stopPropagation();htxT()">Aa</button></span></div><div class="hz-c"></div>'+hzDots(el);
+  d.innerHTML='<div class="hz-h">'+el.querySelector('b').outerHTML.replace(/<u[^>]*>[^<]*<\\/u>/,m=>el.dataset.iqd?'<u style="color:#7fd0ff;background:#0b2a3a">상승</u>':m)+'<span>✕</span></div>'+(el.querySelector('.mk-w')?.outerHTML||'')+hzSeq(el)+'<div class="hz-p"></div><small class="hz-s"></small><div class="hz-t"></div><div class="hz-enr"><span class="hz-enw"><span class="hz-enl"></span><span class="hz-zl"></span><span class="hz-zl hz-zd"></span></span><span class="hz-bs"><button class="hz-en" type="button">진입가</button><button class="hz-aa" type="button" onclick="event.stopPropagation();htxT()">Aa</button></span></div><div class="hz-c"></div>'+hzDots(el);
   const tabs=d.querySelector('.hz-t'),chart=d.querySelector('.hz-c'),price=d.querySelector('.hz-p');
   {{const pr=document.createElement('div'),pw=document.createElement('div'),lv=document.createElement('small');pr.className='hz-pr';lv.className='hz-live';lv.textContent=document.getElementById('bar-stamp')?.textContent||'';lv.onclick=e=>{{e.stopPropagation();refreshHa();}};price.before(pr);pw.append(price,lv);pr.append(pw,tabs);}}  // 큰 가격 밑에 실시간 갱신 시각(누르면 새로고침)  // 봉 버튼은 큰 가격 오른쪽 빈자리로(세로 공간 확보)
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
@@ -2076,7 +2086,7 @@ function enFit(svg){{const t=svg.querySelector('.en-t'),c=svg.querySelector('.en
   const ov=b=>others.reduce((s,o)=>s+Math.max(0,Math.min(b.x+b.width,o.x+o.width)-Math.max(b.x,o.x))*Math.max(0,Math.min(b.y+b.height,o.y+o.height)-Math.max(b.y,o.y)),0)+(b.x<0||b.x+b.width>200?1e6:0);t.style.display='';let best=null;
   for(const [tx,ty,an] of [[x+7,y+3,'start'],[197,y+15,'end'],[197,y-9,'end'],[x-7,y+3,'end'],[x,y+15,'middle'],[x,y-9,'middle'],[197,y+27,'end'],[197,y-21,'end'],[x,y+27,'middle'],[x,y-21,'middle'],[x-7,y+15,'end'],[x-7,y-9,'end']]){{t.setAttribute('x',tx.toFixed(1));t.setAttribute('y',ty.toFixed(1));t.style.textAnchor=an;const o=ov(t.getBBox());if(!o)return;if(!best||o<best[0])best=[o,tx,ty,an];}}
   t.setAttribute('x',best[1].toFixed(1));t.setAttribute('y',best[2].toFixed(1));t.style.textAnchor=best[3];}}  // 다 겹치면 가장 덜 겹치는 자리(숨기지 않음)  // 점 옆엔 가격만, 수익률 줄은 확대 화면 진입가 버튼 왼쪽
-function iqTxt(c){{const q=(c.dataset.iqp||'').split(',').map(Number),v=parseFloat((c.querySelector('.np-v')?.textContent||'').replace(/[^\d.]/g,''));if(q.length<2||!(v>0)||!c.dataset.iqd)return'';return'새 논리 '+c.dataset.iqd.slice(2,7).replace('-','.')+'까지 +'+Math.round((q[0]/v-1)*100)+'~'+Math.round((q[1]/v-1)*100)+'%';}}  // 인버스: 하늘 점(반도체 바닥 때 꼭대기)까지
+function iqTxt(c){{const q=(c.dataset.iqp||'').split(',').map(Number),v=parseFloat((c.querySelector('.np-v')?.textContent||'').replace(/[^\\d.]/g,''));if(q.length<2||!(v>0)||!c.dataset.iqd)return'';return'새 논리 '+c.dataset.iqd.slice(2,7).replace('-','.')+'까지 +'+Math.round((q[0]/v-1)*100)+'~'+Math.round((q[1]/v-1)*100)+'%';}}  // 인버스: 하늘 점(반도체 바닥 때 꼭대기)까지
 function paintEnAll(){{if(!hapop)return;const cells=[...hapop.querySelectorAll('.mk[data-s]')];cells.forEach(c=>{{const v=c.querySelector('svg[data-py]');if(v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');}}}});
   document.querySelectorAll('.hz').forEach(d=>{{const c=cells.find(x=>x.dataset.k===d.dataset.k),v=d.querySelector('.hz-c svg[data-py]');if(c&&v){{v.dataset.ap=c.dataset.ap||'';paintEn(v,c.dataset.s,c.dataset.c||'');requestAnimationFrame(()=>enFit(v));}}
     const l=d.querySelector('.hz-enl');if(l)l.textContent=v?.dataset.en||c?.querySelector('svg[data-py]')?.dataset.en||'';
@@ -2094,13 +2104,13 @@ function hzMax(v){{const B=v.getBoundingClientRect(),p=v.querySelector('.mk-p');
 function hzWide(v){{const B=v.getBoundingClientRect(),c=v.viewBox.baseVal,s=B.width/c.width,m=8;  // 확대 화면: 좌우 여백까지 가로로 늘림(글자 크기는 그대로)
   const ext=()=>{{let l=1e9,r=-1e9;v.querySelectorAll('text,circle,path,line').forEach(e=>{{const q=e.getBoundingClientRect();if(q.width||q.height){{l=Math.min(l,q.left);r=Math.max(r,q.right);}}}});return [l,r];}};
   for(let i=0;i<3;i++){{const [l,r]=ext(),k=(B.width-2*m)/(r-l);if(!(k>1.01))break;const cx=c.x+((l+r)/2-B.left)/s,nx=c.x+c.width/2,X=x=>nx+(x-cx)*k;
-    v.querySelectorAll('path').forEach(p=>p.setAttribute('d',(p.getAttribute('d')||'').replace(/([ML])\s*([\d.-]+),([\d.-]+)/g,(z,C,x,y)=>C+X(+x).toFixed(1)+','+y)));
+    v.querySelectorAll('path').forEach(p=>p.setAttribute('d',(p.getAttribute('d')||'').replace(/([ML])\\s*([\\d.-]+),([\\d.-]+)/g,(z,C,x,y)=>C+X(+x).toFixed(1)+','+y)));
     v.querySelectorAll('circle').forEach(e=>e.setAttribute('cx',X(+e.getAttribute('cx')).toFixed(1)));
     v.querySelectorAll('line').forEach(e=>{{e.setAttribute('x1',X(+e.getAttribute('x1')).toFixed(1));e.setAttribute('x2',X(+e.getAttribute('x2')).toFixed(1));}});
     v.querySelectorAll('text,tspan[x]').forEach(e=>{{const x=parseFloat(e.getAttribute('x'));if(!isNaN(x))e.setAttribute('x',X(x).toFixed(1));}});
     const [l2,r2]=ext(),d=((l2+r2)/2-(B.left+B.width/2))/s;v.setAttribute('viewBox',(c.x+d).toFixed(1)+' '+c.y+' '+c.width+' '+c.height);}}}}
 function invFit(v){{if(!v||v.dataset.inv)return;const iqd=v.querySelector('.mk-iqd'),pd=v.querySelector('.mk-pd'),pk=v.querySelector('.mk-pk');if(!iqd||!pd)return;v.dataset.inv='1';const vb=v.getAttribute('viewBox').split(' ').map(Number);const W=vb[2],x0=Math.max(0,+pd.getAttribute('cx')-30),dt=v.querySelector('.mk-d'),xa=dt?+dt.getAttribute('cx'):0,xq=+iqd.getAttribute('cx'),px=+pd.getAttribute('cx'),now=Date.now(),pkt=+iqd.dataset.pkt,sdt=+iqd.dataset.sdt,pm=(xa>px&&pkt&&sdt>now)?(now-pkt)/(xa-px)*(xa-x0):0,pr=pm?Math.min(.8,Math.max(.3,pm/(pm+sdt-now))):(xa-x0)/(W-3-x0),R=W-14,X=x=>x<=xa?3+(x-x0)/(xa-x0)*(R-3)*pr:3+(R-3)*pr+(x-xa)/Math.max(1,xq-xa)*(R-3)*(1-pr);  // 인버스: 지난 기간과 남은 기간을 실제 날수 비율로  // 인버스: 앞쪽 밋밋한 구간은 빼고 가로로만 늘림(글자 크기는 그대로)
-    v.querySelectorAll('path').forEach(p=>{{const q=(p.getAttribute('d')||'').replace(/[ML]/g,' ').trim().split(/\s+/).map(t=>t.split(',').map(Number)).filter(z=>z.length===2&&z[0]>=x0-1);if(q.length)p.setAttribute('d','M'+q.map(z=>X(z[0]).toFixed(1)+','+z[1]).join(' L'));}});
+    v.querySelectorAll('path').forEach(p=>{{const q=(p.getAttribute('d')||'').replace(/[ML]/g,' ').trim().split(/\\s+/).map(t=>t.split(',').map(Number)).filter(z=>z.length===2&&z[0]>=x0-1);if(q.length)p.setAttribute('d','M'+q.map(z=>X(z[0]).toFixed(1)+','+z[1]).join(' L'));}});
     v.querySelectorAll('circle').forEach(c=>c.setAttribute('cx',X(+c.getAttribute('cx')).toFixed(1)));
     v.querySelectorAll('text,tspan[x]').forEach(t=>{{const x=parseFloat(t.getAttribute('x'));if(!isNaN(x)&&Math.abs(x-(W-3))>.5)t.setAttribute('x',Math.max(3,X(x)).toFixed(1));}});
     v.querySelectorAll('line').forEach(l=>{{let x1=+l.getAttribute('x1'),y1=+l.getAttribute('y1');const x2=+l.getAttribute('x2'),y2=+l.getAttribute('y2');if(x1<x0&&x2>x1){{y1+=(y2-y1)*(x0-x1)/(x2-x1);x1=x0;}}l.setAttribute('x1',X(x1).toFixed(1));l.setAttribute('y1',y1.toFixed(1));l.setAttribute('x2',Math.min(W-3,X(x2)).toFixed(1));}});if(pk){{const q=+pd.getAttribute('cx'),L=q>70;pk.setAttribute('text-anchor',L?'end':'start');pk.style.textAnchor=L?'end':'start';pk.setAttribute('x',(L?q-8:q+8).toFixed(1));}}}}  // 인버스(SOXS): 카드·확대 화면 모두 같은 가로 비율
