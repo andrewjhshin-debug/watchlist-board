@@ -1720,9 +1720,9 @@ function openHz(el){{  // 하이먼 곡선을 먼저 표시하고 추가 봉 차
   const tabs=d.querySelector('.hz-t'),chart=d.querySelector('.hz-c'),price=d.querySelector('.hz-p');
   {{const pr=document.createElement('div'),pw=document.createElement('div'),lv=document.createElement('small');pr.className='hz-pr';lv.className='hz-live';lv.textContent=document.getElementById('bar-stamp')?.textContent||'';lv.onclick=e=>{{e.stopPropagation();refreshHa();}};price.before(pr);pw.append(price,lv);pr.append(pw,tabs);}}  // 큰 가격 밑에 실시간 갱신 시각(누르면 새로고침)  // 봉 버튼은 큰 가격 오른쪽 빈자리로(세로 공간 확보)
   paintEnAll();setTimeout(paintEnAll,80);const curve=el.querySelector('svg')?.cloneNode(true);  // 확대 화면이 붙은 뒤 한 번 더(점 옆 가격 자리 맞춤)
-  if(curve){{curve.removeAttribute('style');delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);
+  if(curve){{curve.removeAttribute('style');delete curve.dataset.zoomViewBox;delete curve.dataset.z;delete curve.dataset.fx;delete curve.dataset.fy;delete curve.dataset.st;curve.querySelectorAll('.en-g').forEach(x=>x.remove());hzStretch(curve,1.7);
     if(el.dataset.iqd&&!ls('iqz1')){{const m=hzzMap();delete m[el.dataset.k];m._t=Date.now();ls('hzz',JSON.stringify(m));ls('iqz1','1');if(ls('sync'))updateShared(x=>{{x._hzz=hzzMap();}});}}  // 인버스는 새로 짠 크기로 한 번 되돌림
-  }}  // 새로 연 화면은 기본 크기에서 시작
+    const zz=hzzMap()[el.dataset.k];if(Array.isArray(zz)&&zz.length===3&&zz.every(Number.isFinite)&&zz[0]>1.01&&Math.abs(zz[1])<=5&&Math.abs(zz[2])<=5){{Object.assign(curve.dataset,{{z:zz[0],fx:zz[1],fy:zz[2]}});curve.style.transformOrigin='0 0';curve.style.transform='translate('+zz[1]*100+'%,'+zz[2]*100+'%) scale('+zz[0]+')';d.classList.add('mk-zoomed');}}}}  // 키워 둔 상태 그대로(봉 탭을 보다 와도)
   const preferred=ls('hz-v');
   let views=haCharts?.[el.dataset.k]||{{}},chosen='';
   const mounted=new Map();
