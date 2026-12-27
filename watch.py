@@ -1460,7 +1460,7 @@ body.nochart:not(.baronly) .tile:not(.zoom) .tgttxt{{font-size:min(12px,1.45dvh)
 .since-row{{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:8px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--tile);font-size:14px}}
 .since-row input{{font:inherit;font-size:13px;color:var(--txt);background:var(--cbg);border:1px solid var(--edge);border-radius:8px;padding:4px 6px;color-scheme:dark}}
 </style></head><body><script>try{{const L=localStorage,H=document.documentElement;if(L.screen&&L.screen!=='board'){{H.classList.add('bt');setTimeout(()=>H.classList.remove('bt'),4000);  // 켤 때: 차트 목록이 먼저 비치지 않게 가리고, 확대 화면이면 나가기 직전 모습부터
-const q=JSON.parse(L.hzb||'null');if(L.screen==='ha'&&q&&q.k===L['hz-open']&&q.W===innerWidth)document.body.insertAdjacentHTML('afterbegin','<div id="bt" style="opacity:0">'+q.h+'</div>');const show=()=>{{const b=document.getElementById('bt');if(b)b.style.opacity='';}};setTimeout(show,600);  // 글꼴이 준비되면 글자까지 한 번에(늦어도 0.6초)
+const q=JSON.parse(L.hzb2||'null');if(L.screen==='ha'&&q&&q.k===L['hz-open']&&q.W===innerWidth)document.body.insertAdjacentHTML('afterbegin','<div id="bt" style="opacity:0">'+q.h+'</div>');const show=()=>{{const b=document.getElementById('bt');if(b)b.style.opacity='';}};setTimeout(show,600);  // 글꼴이 준비되면 글자까지 한 번에(늦어도 0.6초)
 Promise.all(['12px Galmuri11','700 12px Galmuri11','12px GalmuriMono11'].map(f=>document.fonts.load(f,'가1'))).then(show,show);}}}}catch(e){{}}</script>
 <header><h1 id="ttl" title="눌러서 목표 평균 크게 보기"><svg viewBox="0 0 16 16" style="width:1em;height:1em;display:inline-block;vertical-align:-.12em"><rect width="16" height="16" rx="2" fill="#3a0d14"/><polyline points="2,13 6,8 9,10 14,3" fill="none" stroke="#ff2a3c" stroke-width="2.2"/></svg> <span class="ttl-s">관심종목</span> <span id="avg" title="목표가까지 남은 거리 평균(막대 평균)"></span></h1><div id="bar-live" class="bar-live"><span id="bar-stamp">실시간 {now[-5:]} 갱신</span><button type="button" class="bar-set" aria-label="설정" onclick="openAvgSettings()">⚙ 설정</button></div><div class="tabs">{"".join(f'<button data-v="{k}">{k}</button>' for k in VIEWS)}<button id="reload" onclick="refreshBoard();if(document.body.classList.contains('baronly'))showPct()" aria-label="새로고침">⟳</button><button id="pct" aria-label="목표 평균 크게">%</button><button id="bar" aria-label="막대만 보기">바</button><button id="ha" aria-label="하이먼 민스키 모델 겹쳐 보기">하</button><button type="button" class="settings-trigger" aria-label="평균 종목 설정" title="평균 종목 설정" onclick="openAvgSettings()">⚙</button></div></header>
 
@@ -1740,7 +1740,7 @@ function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 
   let views=haCharts?.[el.dataset.k]||{{}},chosen='';
   const mounted=new Map();
   if(curve)mounted.set('하',curve);
-  const keys=()=>['하','240','일','주','월'].filter(k=>k==='하'?curve:haCharts?views[k]:was.includes(k));let was=[];try{{const q=JSON.parse(ls('hzb')||'{{}}');if(q.k===el.dataset.k)was=q.t;}}catch(e){{}}  // 봉 버튼은 차트가 오기 전에도 지난번 그대로
+  const keys=()=>['하','240','일','주','월'].filter(k=>k==='하'?curve:haCharts?views[k]:was.includes(k));let was=[];try{{const q=JSON.parse(ls('hzb2')||'{{}}');if(q.k===el.dataset.k)was=q.t;}}catch(e){{}}  // 봉 버튼은 차트가 오기 전에도 지난번 그대로
   function show(k){{
     if(!mounted.has(k)){{
       const template=document.createElement('template');
@@ -1919,8 +1919,8 @@ if(hapop){{
   document.addEventListener('pointerup',e=>{{if(!dg)return;if(dg.m){{saveHzZoom(dg.el);hzFreeze(dg.el);const k=ev=>{{ev.stopPropagation();ev.preventDefault();}};addEventListener('click',k,{{capture:true,once:true}});setTimeout(()=>removeEventListener('click',k,true),50);}}dg=null;}});
 }}
 document.getElementById('pct').onclick=showPct;
-function hzLeave(){{const d=document.querySelector('.hz-b');if(!d)return;saveHzZoom(d);hzFreeze(d);ls('hzb',JSON.stringify({{k:d.dataset.k,W:innerWidth,t:[...d.querySelectorAll('.hz-t button')].map(b=>b.dataset.v),h:d.outerHTML+document.querySelector('.tabbar').outerHTML}}));}}  // 나가기 직전 화면을 통째로 저장 → 켜자마자 이것부터
-addEventListener('pagehide',hzLeave);document.addEventListener('visibilitychange',()=>{{if(document.hidden)hzLeave();}});
+let away=0;function hzLeave(){{const d=document.querySelector('.hz-b'),v=d?.querySelector('.hz-c svg'),q=d&&hzSnaps()[d.dataset.k];if(!d||away||(q&&v&&q.key===v._key&&q.W!==innerWidth))return;saveHzZoom(d);hzFreeze(d);ls('hzb2',JSON.stringify({{k:d.dataset.k,W:innerWidth,t:[...d.querySelectorAll('.hz-t button')].map(b=>b.dataset.v),h:d.outerHTML+document.querySelector('.tabbar').outerHTML}}));}}  // 나가기 직전 화면을 통째로 저장 → 켜자마자 이것부터
+addEventListener('pagehide',hzLeave);document.addEventListener('visibilitychange',()=>{{if(document.hidden){{hzLeave();away=1;}}else{{away=0;const v=document.querySelector('.hz-b.hz-h1 .hz-c svg');if(v)hzRefit(v);}}}});  // 뒤에 가 있는 동안 화면 크기가 바뀐 모양은 저장 안 함
 addEventListener('popstate',()=>{{const bp=document.querySelector('.bell-p');if(bp){{bp.remove();return;}}document.querySelectorAll('.hz-b').forEach(saveHzZoom);const charts=document.querySelectorAll('.tile.zoom');charts.forEach(e=>e.classList.remove('zoom'));
   if(charts.length)showVisibleCharts();
   const hp=document.querySelector('.hpick');if(hp){{hp._close();return;}}const hz=document.querySelector('.hz');if(hz){{ls('hz-open','');hz.remove();return;}}document.querySelectorAll('.avgpop').forEach(d=>d.remove());}});  // 큰 창 닫는 뒤로가기는 큰 % 를 안 지움
@@ -2105,7 +2105,7 @@ function hzFreeze(d){{const v=d.querySelector('.hz-c svg');if(!v||!v._key||!d.cl
   const m=hzSnaps(),z=hzzMap();for(const k in m)if(!z[k])delete m[k];m[d.dataset.k]={{key:v._key,W:innerWidth,H,T:v._top,sw:v.style.width,sm:v.style.margin,vb:v.getAttribute('viewBox'),py:v.dataset.py||'',html:x.innerHTML}};try{{ls('hzs',JSON.stringify(m));}}catch(e){{}}}}
 function hzThaw(d,v){{const q=hzSnaps()[d.dataset.k];if(v._pin||!q||q.key!==v._key||q.W!==innerWidth)return;const gp=v.querySelector('.mk-gp')?.textContent;
   v.innerHTML=q.html;v.setAttribute('viewBox',q.vb);v.dataset.py=q.py;Object.assign(v.style,{{width:q.sw,margin:q.sm,flex:'0 0 auto',height:q.H}});v._pin=innerWidth;v._top=q.T;hzTop(v);const g=v.querySelector('.mk-gp');if(g&&gp)g.textContent=gp;hzLive();paintEnAll();}}
-function hzRefit(v){{if(!v.isConnected)return;if(v._pin===innerWidth){{hzTop(v);return;}}if(v._pin)hzUnpin(v);  // 칸 크기가 정해지거나 바뀔 때마다: 원본 → 칸에 맞춤 → 보던 확대 위치
+function hzRefit(v){{if(!v.isConnected||document.hidden)return;if(v._pin===innerWidth){{hzTop(v);return;}}if(v._pin)hzUnpin(v);const D=v.closest('.hz-b'),Z=D&&v._key&&hzzMap()[D.dataset.k];if(Z){{hzThaw(D,v);if(v._pin){{setHaZoom(D,...Z);return;}}}}  // 크기가 잠깐 바뀌었다 돌아와도 손으로 확대해 둔 그 모양으로  // 칸 크기가 정해지거나 바뀔 때마다: 원본 → 칸에 맞춤 → 보던 확대 위치
   hzFlat(v,()=>{{if(!v._raw){{fitDesktopHaChart(v);return;}}[v.innerHTML,v.dataset.py]=[v._raw[0],v._raw[2]];v.setAttribute('viewBox',v._raw[1]);v.style.width=v.style.margin='';delete v.dataset.st;delete v.dataset.zoomViewBox;fitDesktopHaChart(v);hzFill(v);}});
   if(v._raw){{hzLive();paintEnAll();}}}}
 function hzFill(v){{const b=v.getBoundingClientRect(),vb=v.viewBox.baseVal;if(!b.width||!vb.width)return;if(b.width>b.height){{const r=Math.min(b.width/b.height,1.8),w=vb.height*r;v.style.width=Math.round(b.height*r)+'px';v.style.margin='0 auto';v.setAttribute('viewBox',(vb.x-(w-vb.width)/2).toFixed(1)+' '+vb.y+' '+w.toFixed(1)+' '+vb.height);hzWide(v);placeNps([v.closest('.hz-c')]);return;}}  // 웹(가로로 넓은 화면): 글자 비율 유지, 가로 1.8배까지만 펼침. 확대 화면: 남는 세로 공간만큼 곡선을 위아래로 더 늘림
