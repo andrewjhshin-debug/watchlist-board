@@ -789,6 +789,7 @@ HA = [("^KS11", "코스피"), ("000660.KS", "하닉"), ("005930.KS", "삼전"), 
       ("042660.KS", "한화오션"), ("012450.KS", "한화에어로"), ("RKLB", "로켓랩"), ("RKLX", "RKLX"), ("010120.KS", "LS일렉"), ("ASTS", "ASTS"), ("ASTX", "ASTX"), ("OKLL", "OKLL"), ("SMU", "SMU"), ("NVDA", "엔비디아"), ("NVDL", "NVDL")]
 HA += [('upbit:KRW-BTC', '비트코인'), ('ANT', '앤트로픽'), ('SPCX', '스페이스X'), ('SPAL', 'SPAL'), ('SKHY', 'SKHY')]  # SKHY: SK하이닉스 나스닥 상장(2026-07)
 ALWAYS_HA = {"PEPG", "CRML", "SOXS", "ANT", "SPCX", "SPAL", "SKHY", "NVDA", "NVDL"}  # 일치율과 관계없이 늘 표시(직접 요청). 앤트로픽은 2026-11-20 상장 → 주봉 12개 전에는 곡선 시작에 현재가만
+HA_OPT = {"upbit:KRW-BTC"}  # 기본은 꺼짐, '+ 종목' 목록에서 켬(2026-12-28 요청). 일치율이 70% 아래여도 목록에 남음
 HA += [('000720.KS', '현대건설'), ('AAOI', 'AAOI'), ('AAOX', 'AAOX'), ('LITE', 'LITE'), ('LITX', 'LITX'), ('COHR', 'COHR'), ('COHX', 'COHX')]
 HA += [('PEPG', '펩젠')]  # 2026-11-25 요청
 HA += [('CRML', '크리티컬메탈스')]  # 2026-12-24 요청
@@ -1021,7 +1022,7 @@ def minsky_html() -> str:
                     sox = wtc if sym != "SOXL" else [(t, v) for t, v in zip(*(lambda r_: (r_["timestamp"], r_["indicators"]["quote"][0]["close"]))(get_json("https://query1.finance.yahoo.com/v8/finance/chart/%5ESOX?interval=1wk&range=5y")["chart"]["result"][0])) if v]
                     te = te if sym in INVERSE else chip_te(te, sox, sym, shown)  # 칩은 엔진(좌절 지났나)에 맞춤 → 레버는 이 te 를 그대로 따라감
                 r0 = r
-            if r0 <= .70 and sym not in ALWAYS_HA:
+            if r0 <= .70 and sym not in ALWAYS_HA | HA_OPT:
                 continue
             fits[sym] = (r0, te)
             spans[sym] = (ts or 0.0, te, n)
@@ -1204,7 +1205,7 @@ def minsky_html() -> str:
                 lowv = v  # 지금이 더 낮으면 지금이 전저(마이너스 안 나게)  # 직전 저가: 고점 이후 최저(장중 저가, 없으면 주봉 종가)
             lw = (f'<tspan class="np-lo" x="{Xc(te) + 8:.1f}" dy="{-13 if Y(f(seg[-1])) > 78 else 12}" data-lo="{lowv:.6g}" data-lf="{sp(lowv)}">(전저 {sp(lowv)}, {(v / lowv - 1) * 100:+.0f}%)</tspan>'
                   if not ipo and lowv else "")  # 늘 표시(지금이 저가면 +0%)
-            cells.append(f'<div class="mk" data-k="{html.escape(name)}" data-s="{html.escape(sym)}" data-c="{cur}" data-g="{grp}"{' data-x="1"' if ex else ''} data-hv="{hv}" data-st="{[t for _, t in STAGES].index(stage)}"{gpa}><b><span class="mk-n" style="color:hsl({max(0, min(120, (r - .6) / .4 * 120)):.0f},85%,55%)" {' data-chg="' + html.escape(chg).replace(chr(10), "&#10;") + '"' if chg else ''} data-r="{r * 100:.0f}"{sc}{' data-why="' + html.escape((ADJ_WHY.get(bsym or sym) or ADJ_INFO.get(bsym or sym, "")) + (f" · 레버 {mult}배: 본주 추정에 배수 복리, 변동성 손실·ETF 비용(연 {LEV_DRAG.get(sym, .15) * 100:.0f}%) 차감" if bsym else "")) + '"' if (bsym or sym) in ADJ_WHY or (bsym or sym) in ADJ_INFO else ''}>{html.escape(name)}</span> <u{' class="g"' if stage in GOOD else ''}{' style="color:#7fd0ff;background:#0b2a3a"' if inv_top else ''}>{'상승' if inv_top else stage}</u></b><small class="mk-w">{hvd}봉 · {max(1, round(n * perd))}개월<em class="mk-gpi">{gpt}</em></small>'
+            cells.append(f'<div class="mk" data-k="{html.escape(name)}" data-s="{html.escape(sym)}" data-c="{cur}" data-g="{grp}"{' data-x="1"' if ex or sym in HA_OPT else ''} data-hv="{hv}" data-st="{[t for _, t in STAGES].index(stage)}"{gpa}><b><span class="mk-n" style="color:hsl({max(0, min(120, (r - .6) / .4 * 120)):.0f},85%,55%)" {' data-chg="' + html.escape(chg).replace(chr(10), "&#10;") + '"' if chg else ''} data-r="{r * 100:.0f}"{sc}{' data-why="' + html.escape((ADJ_WHY.get(bsym or sym) or ADJ_INFO.get(bsym or sym, "")) + (f" · 레버 {mult}배: 본주 추정에 배수 복리, 변동성 손실·ETF 비용(연 {LEV_DRAG.get(sym, .15) * 100:.0f}%) 차감" if bsym else "")) + '"' if (bsym or sym) in ADJ_WHY or (bsym or sym) in ADJ_INFO else ''}>{html.escape(name)}</span> <u{' class="g"' if stage in GOOD else ''}{' style="color:#7fd0ff;background:#0b2a3a"' if inv_top else ''}>{'상승' if inv_top else stage}</u></b><small class="mk-w">{hvd}봉 · {max(1, round(n * perd))}개월<em class="mk-gpi">{gpt}</em></small>'
                          f'<svg viewBox="0 0 {W} {H}" data-py="{lo:.6g},{Y(f(lo)):.2f},{hi:.6g},{Y(f(hi)):.2f}">{bc}<path d="{line}" class="mk-p"/>'
                          f'<circle cx="{Xc(te):.1f}" cy="{Y(f(seg[-1])):.1f}" r="5" class="mk-d"/><text class="mk-np" x="{Xc(te) + 8:.1f}" y="{Y(f(seg[-1])) + 4:.1f}"><tspan class="np-v">{np}</tspan>{lw}</text>{zp}<circle cx="{Xc(.90):.1f}" cy="{Y(mk(.90)):.1f}" r="4.5" class="mk-zd"{' display="none"' if inv_top else ''}/><circle cx="{Xc(px):.1f}" cy="{Y(mk(px)):.1f}" r="4.5" class="mk-zd mk-pd"/><g class="mk-t hz-lb"></g></svg>{chart}</div>')
             if ex:
