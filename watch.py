@@ -1711,7 +1711,7 @@ if(hapop)hapop.addEventListener('click',async e=>{{if(Date.now()<haSkip)return;i
   if(e.target.closest('.mk:not([data-k])')){{const m=e.target.closest('.mk'),d=document.createElement('div');d.className='hz hz-m';
     d.innerHTML='<div class="hz-h"><b>하이먼 민스키 모델</b><span>✕</span></div>'+(m.querySelector('.mk-s')?.outerHTML||'')+m.querySelector('svg').outerHTML+(m.querySelector('.mk-sx')?'<button class="hz-sx" type="button">SOXL</button>':'');
     const sb=d.querySelector('.hz-sx'),ms=d.querySelector('.mk-s'),m0=ms?.innerHTML,sx=on=>{{d.classList.toggle('sx',on);if(ms){{const st=+hapop.querySelector('.mk[data-s="SOXL"]')?.dataset.st;ms.innerHTML=on&&st>=0?m0.replace(/<[^>]+>/g,'').split('→').map((t,i)=>i===st?'<u>'+t+'</u>':t).join('→'):m0;}}sb.classList.toggle('on',on);sb.setAttribute('aria-pressed',on);const lp=hapop.querySelector('.mk[data-s="SOXL"] .mk-np')?.textContent,lt=d.querySelector('.mk-sx text');if(lp&&lt)lt.textContent=lp;}};if(sb){{sx(ls('hsx')==='1');sb.onclick=e=>{{e.stopPropagation();const on=!d.classList.contains('sx');sx(on);ls('hsx',on?'1':'0');if(ls('sync'))updateShared(x=>{{x._hsx=on;}});}};}}
-    d.onclick=()=>history.back();document.body.appendChild(d);history.pushState({{pop:1}},'');ls('hm','1');return;}}
+    d.onclick=()=>history.back();document.body.appendChild(d);if(!history.state?.pop)history.pushState({{pop:1}},'');ls('hm','1');return;}}
   
   if(e.target.closest('.mk-x')){{const c=e.target.closest('.mk[data-k]');hideHa(c.dataset.k,!!c.dataset.x);return;}}
   if(e.target.closest('.mk-rp-x')){{const c=e.target.closest('.mk[data-k]');c.querySelector('.mk-rp')?.remove();hideHa(c.dataset.k,!!c.dataset.x);return;}}
@@ -1766,7 +1766,7 @@ function openHz(el){{ls('hz-open',el.dataset.k);  // 하이먼 곡선을 먼저 
     if(button){{ls('hz-v',button.dataset.v);if(haCharts||button.dataset.v==='하')show(button.dataset.v);}}
   }};
   d.onclick=e=>{{if(Date.now()<haSkip)return;if(d.classList.contains('mk-zoomed')&&d.classList.contains('hz-h1')&&!e.target.closest('.hz-h span')){{setHaZoom(d,1,0,0);return;}}saveHzZoom(d);history.back();}};  // 확대 중이면 원래 크기, 아니면 닫기
-  document.body.appendChild(d);history.pushState({{pop:1}},'');ls('hm','k:'+el.dataset.k);if(curve){{new ResizeObserver(()=>hzRefit(curve)).observe(chart);document.fonts.ready.then(()=>hzRefit(curve));}}
+  document.body.appendChild(d);if(!history.state?.pop)history.pushState({{pop:1}},'');ls('hm','k:'+el.dataset.k);if(curve){{new ResizeObserver(()=>hzRefit(curve)).observe(chart);document.fonts.ready.then(()=>hzRefit(curve));}}
   price.textContent=views.last||tileBySym.get(el.dataset.s)?.querySelector('.price').textContent||npV(el.querySelector('.mk-np'))?.textContent||'';
   paintTabs();
   if(keys().length)show(haCharts&&keys().includes(preferred)?preferred:keys()[0]);
@@ -1921,7 +1921,7 @@ if(hapop){{
 document.getElementById('pct').onclick=showPct;
 let away=0;function hzLeave(){{const d=document.querySelector('.hz-b'),v=d?.querySelector('.hz-c svg'),q=d&&hzSnaps()[d.dataset.k];if(!d||away||(q&&v&&q.key===v._key&&q.W!==innerWidth))return;saveHzZoom(d);hzFreeze(d);ls('hzb2',JSON.stringify({{k:d.dataset.k,W:innerWidth,t:[...d.querySelectorAll('.hz-t button')].map(b=>b.dataset.v),h:d.outerHTML+document.querySelector('.tabbar').outerHTML}}));}}  // 나가기 직전 화면을 통째로 저장 → 켜자마자 이것부터
 addEventListener('pagehide',hzLeave);document.addEventListener('visibilitychange',()=>{{if(document.hidden){{hzLeave();away=1;}}else{{away=0;const v=document.querySelector('.hz-b.hz-h1 .hz-c svg');if(v)hzRefit(v);}}}});  // 뒤에 가 있는 동안 화면 크기가 바뀐 모양은 저장 안 함
-addEventListener('popstate',()=>{{const bp=document.querySelector('.bell-p');if(bp){{bp.remove();return;}}document.querySelectorAll('.hz-b').forEach(saveHzZoom);const charts=document.querySelectorAll('.tile.zoom');charts.forEach(e=>e.classList.remove('zoom'));
+addEventListener('popstate',()=>{{if(swapGo){{swapGo();return;}}const bp=document.querySelector('.bell-p');if(bp){{bp.remove();return;}}document.querySelectorAll('.hz-b').forEach(saveHzZoom);const charts=document.querySelectorAll('.tile.zoom');charts.forEach(e=>e.classList.remove('zoom'));
   if(charts.length)showVisibleCharts();
   const hp=document.querySelector('.hpick');if(hp){{hp._close();return;}}const hz=document.querySelector('.hz');if(hz){{ls('hz-open','');hz.remove();return;}}document.querySelectorAll('.avgpop').forEach(d=>d.remove());}});  // 큰 창 닫는 뒤로가기는 큰 % 를 안 지움
 // 목표 평균 색 10단계(10% 단위): 0~40% 초록 4단계(낮을수록 진함) → 노랑 → 주황 → 빨강
@@ -2211,7 +2211,7 @@ function showRefreshToast(message){{
   refreshToastTimer=setTimeout(()=>toast.remove(),1800);
 }}
 const BUILD=document.querySelector('meta[name=build]').content;
-let availableBuild='',updateTimer=0,lastInputAt=Date.now(),lastBuildCheck=0,chartsJob=null;
+let swapGo=null,availableBuild='',updateTimer=0,lastInputAt=Date.now(),lastBuildCheck=0,chartsJob=null;
 for(const type of ['pointerdown','keydown','input'])addEventListener(type,()=>{{lastInputAt=Date.now();}},{{passive:true,capture:true}});
 function checkBoardVersion(build){{
   if(!build||build===BUILD||availableBuild||Date.now()-lastBuildCheck<60000)return;
@@ -2232,7 +2232,7 @@ function scheduleBoardUpdate(){{
     const url=new URL(location.href);
     url.searchParams.set('b',availableBuild);
     url.searchParams.set('t',Date.now());
-    location.replace(url.href);
+    const go=()=>location.replace(url.href);if(history.state?.pop){{swapGo=go;history.back();}}else go();  // 큰 창이 떠 있으면 뒤로 단계를 하나 걷고 교체(안 그러면 뒤로가 한 번 더 필요)
   }},now_?0:2000);
 }}
 if(/[?&]b=/.test(location.search))history.replaceState(history.state,'',location.pathname);
@@ -2526,6 +2526,7 @@ addEventListener('pageshow',e=>{{if(e.persisted){{hiddenAt=0;resume();}}}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{{updateViaCache:'none'}}).catch(()=>{{}});
 document.querySelectorAll('.mk svg').forEach(invFit);
 {{const key=ls('hz-open');const card=key&&Array.from(hapop?.querySelectorAll('.mk[data-k]')||[]).find(c=>c.dataset.k===key);if(card&&!document.querySelector('.hz'))openHz(card);}}
+if(window.CloseWatcher&&document.querySelector('.hz')){{const w=new CloseWatcher();w.onclose=()=>{{if(document.querySelector('.hz'))history.back();}};addEventListener('popstate',()=>w.destroy(),{{once:true}});}}  // 켜자마자 뜬 큰 창은 손대기 전이면 크롬이 뒤로 단계를 건너뛰어 앱이 꺼짐 → 뒤로 버튼을 직접 받아 목록으로
 </script></body></html>'''
     (ROOT / "index.html").write_text(page, encoding="utf-8")
 
