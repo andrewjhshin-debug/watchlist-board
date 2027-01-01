@@ -298,6 +298,14 @@ def upbit_weeks(sym: str) -> tuple[dict, float]:
 TRUE_LOW = {}  # 종목 → 최고가 이후 장중 최저(직전 저가). true_high 가 일봉을 받을 때 같이 채움
 
 
+def dot_color(v, ap, hi) -> str:
+    """지금 점 색: 좌절 가격에 가까울수록 초록, 고점에 가까울수록 빨강, 가운데(35~65%)는 노랑 그대로. JS dotCol 과 같은 식."""
+    if not (ap and v > 0 and hi > ap):
+        return "#ffb300"
+    t = max(0, min(1, math.log(v / ap) / math.log(hi / ap)))
+    return f"hsl({42 + 92 * max(0, 1 - t / .35) - 42 * max(0, (t - .65) / .35):.0f},100%,50%)"
+
+
 def true_high(sym: str) -> float | None:
     """진짜 최고가: 일봉 장중 고가(5년) + 프리·애프터장 포함 60분봉(2년). 거래량 0 시간외 봉은 시가·종가만(잘못 찍힌 꼬리 방지)."""
     if sym.startswith("upbit:"):
@@ -1207,7 +1215,7 @@ def minsky_html() -> str:
                   if not ipo and lowv else "")  # 늘 표시(지금이 저가면 +0%)
             cells.append(f'<div class="mk" data-k="{html.escape(name)}" data-s="{html.escape(sym)}" data-c="{cur}" data-g="{grp}"{' data-x="1"' if ex or sym in HA_OPT else ''} data-hv="{hv}" data-st="{[t for _, t in STAGES].index(stage)}"{gpa}><b><span class="mk-n" style="color:hsl({max(0, min(120, (r - .6) / .4 * 120)):.0f},85%,55%)" {' data-chg="' + html.escape(chg).replace(chr(10), "&#10;") + '"' if chg else ''} data-r="{r * 100:.0f}"{sc}{' data-why="' + html.escape((ADJ_WHY.get(bsym or sym) or ADJ_INFO.get(bsym or sym, "")) + (f" · 레버 {mult}배: 본주 추정에 배수 복리, 변동성 손실·ETF 비용(연 {LEV_DRAG.get(sym, .15) * 100:.0f}%) 차감" if bsym else "")) + '"' if (bsym or sym) in ADJ_WHY or (bsym or sym) in ADJ_INFO else ''}>{html.escape(name)}</span> <u{' class="g"' if stage in GOOD else ''}{' style="color:#7fd0ff;background:#0b2a3a"' if inv_top else ''}>{'상승' if inv_top else stage}</u></b><small class="mk-w">{hvd}봉 · {max(1, round(n * perd))}개월<em class="mk-gpi">{gpt}</em></small>'
                          f'<svg viewBox="0 0 {W} {H}" data-py="{lo:.6g},{Y(f(lo)):.2f},{hi:.6g},{Y(f(hi)):.2f}">{bc}<path d="{line}" class="mk-p"/>'
-                         f'<circle cx="{Xc(te):.1f}" cy="{Y(f(seg[-1])):.1f}" r="5" class="mk-d"/><text class="mk-np" x="{Xc(te) + 8:.1f}" y="{Y(f(seg[-1])) + 4:.1f}"><tspan class="np-v">{np}</tspan>{lw}</text>{zp}<circle cx="{Xc(.90):.1f}" cy="{Y(mk(.90)):.1f}" r="4.5" class="mk-zd"{' display="none"' if inv_top else ''}/><circle cx="{Xc(px):.1f}" cy="{Y(mk(px)):.1f}" r="4.5" class="mk-zd mk-pd"/><g class="mk-t hz-lb"></g></svg>{chart}</div>')
+                         f'<circle cx="{Xc(te):.1f}" cy="{Y(f(seg[-1])):.1f}" r="5" class="mk-d" style="fill:{'#ffb300' if inv_top else dot_color(v, ap, hi)}"/><text class="mk-np" x="{Xc(te) + 8:.1f}" y="{Y(f(seg[-1])) + 4:.1f}"><tspan class="np-v">{np}</tspan>{lw}</text>{zp}<circle cx="{Xc(.90):.1f}" cy="{Y(mk(.90)):.1f}" r="4.5" class="mk-zd"{' display="none"' if inv_top else ''}/><circle cx="{Xc(px):.1f}" cy="{Y(mk(px)):.1f}" r="4.5" class="mk-zd mk-pd"/><g class="mk-t hz-lb"></g></svg>{chart}</div>')
             if ex:
                 xcache[name] = [time.time(), cells[-1], *fits.get(sym, (0, 0))]
         except Exception as e:
@@ -2199,14 +2207,16 @@ function placeNps(cs){{const m=[];for(const c of cs){{const t=c.querySelector('.
   for(const [t,cx,w,vb] of m){{const right=cx+8+w<=vb-1,a=right?'start':'end',x=String(right?cx+8:cx-8);if(t.getAttribute('text-anchor')!==a)t.setAttribute('text-anchor',a);if(t.getAttribute('x')!==x)npX(t,x);}}for(const c of cs){{const text=c.querySelector('.mk-np'),dot=c.querySelector('.mk-d');if(text&&dot)placeZoomPrice(c,text,dot);}}for(const c of cs)if(c.matches?.('.hz-c'))hzLab(c.closest('.hz-b'));}}  // 가격과 단계 글자가 겹치면 빈 자리로 옮김
 function haShown(){{return hapop&&!hapop.hidden?[...hapop.querySelectorAll('.mk[data-k]:not(.mk-off)')]:[];}}
 function paintHaLive(q){{haLastQ=q;if(!hapop)return;if(hapop.hidden){{hzLive();return;}}paintEnAll();hapop.querySelectorAll('.mk[data-s]').forEach(c=>{{const v=q[c.dataset.s];const t=npV(c.querySelector('.mk-np'));if(v&&t&&v[0]>0){{const s=haFmt(v[0],c.dataset.c||'');if(t.textContent!==s)t.textContent=s;npLo(c,v[0]);}}
-  const g=c.querySelector('.mk-gp'),ap=+c.dataset.ap;if(g&&ap&&v&&v[0]>0){{const z=c.dataset.az,r=z?v[0]/ap-1:ap/v[0]-1;c.dataset.gp=r;const s=(z?'좌절 대비 ':'좌절까지 ')+(r>=0?'+':'')+Math.round(r*100)+'%';if(g.textContent!==s)g.textContent=s;}}if(v&&v[0]>0){{haDot(c.querySelector('svg'),v[0]);if(c.dataset.s==='SOXL')document.querySelectorAll('.mk-sx').forEach(x=>{{haDot(x,v[0]);const t=x.querySelector('text'),n=npV(c.querySelector('.mk-np'))?.textContent;if(t&&n&&t.textContent!==n)t.textContent=n;}});}}}});placeNps(haShown());hzLive();}}
+  const g=c.querySelector('.mk-gp'),ap=+c.dataset.ap;if(g&&ap&&v&&v[0]>0){{const z=c.dataset.az,r=z?v[0]/ap-1:ap/v[0]-1;c.dataset.gp=r;const s=(z?'좌절 대비 ':'좌절까지 ')+(r>=0?'+':'')+Math.round(r*100)+'%';if(g.textContent!==s)g.textContent=s;}}if(v&&v[0]>0){{haDot(c.querySelector('svg'),v[0],c);if(c.dataset.s==='SOXL')document.querySelectorAll('.mk-sx').forEach(x=>{{haDot(x,v[0],c);const t=x.querySelector('text'),n=npV(c.querySelector('.mk-np'))?.textContent;if(t&&n&&t.textContent!==n)t.textContent=n;}});}}}});placeNps(haShown());hzLive();}}
 function hzSeq(el){{if(el.dataset.iqd)return'<small class="mk-s">반도체 고점→SOXS 바닥→<u>지금(상승)</u>→SOXL 바닥 = SOXS 새 논리</small>';const m=hapop.querySelector('.mk:not([data-k]) .mk-s'),st=+el.dataset.st;if(!m||!(st>=0))return'';return'<small class="mk-s">'+m.textContent.split('→').map((t,i)=>i===st?'<u>'+t+'</u>':t).join('→')+'</small>';}}
 function htxT(){{const on=ls('htx')==='0';ls('htx',on?'1':'0');document.querySelectorAll('.hz').forEach(x=>x.classList.toggle('tx-off',!on));if(ls('sync'))updateShared(x=>{{x._htx=on;}});}}  // 확대 화면 글자(전저·좌절까지·진입가) 끄고 켜기
 function hddT(b){{const d=b.closest('.hz-dd'),on=!d.classList.contains('on');d.classList.toggle('on',on);ls('hdd',on?'1':'0');if(ls('sync'))updateShared(x=>{{x._hdd=on;}});}}
 function hzDots(el){{if(el.dataset.iqd&&el.dataset.ibt){{const s=+el.dataset.ibt,q=el.dataset.iqd,e=new Date(+q.slice(0,4),+q.slice(5,7)-1,25).getTime(),now=Date.now(),D=Math.max(0,Math.round((e-now)/864e5)),k=Math.round(9*Math.min(1,Math.max(0,(now-s)/Math.max(1,e-s)))),f=t=>{{const x=new Date(t);return String(x.getMonth()+1).padStart(2,'0')+'.'+String(x.getDate()).padStart(2,'0');}};return'<div class="hz-dd'+(ls('hdd')==='1'?' on':'')+'"><div class="dd-b"><b class="dd-d dd-tx" onclick="event.stopPropagation();htxT()">Aa</b><b class="dd-d dd-t dd-iq" onclick="event.stopPropagation();hddT(this)">D-'+D+'</b></div><div class="dd-g" style="width:min(100%,252px)"><div class="dd-l"><span style="color:#ffb300">지금 '+f(now)+'</span><span style="color:#7fd0ff">새 논리 '+q.slice(2,7).replace('-','.')+'</span></div><div class="dd-c">'+Array.from({{length:9}},(_,i)=>'<i style="background:'+(i<k?'#7fd0ff':'#13324a')+'"></i>').join('')+'</div></div></div>';}}  // 인버스: 바닥 → 매도일 시간 막대
 const pk=el.dataset.pk,ad=el.dataset.ad;if(!pk||!ad)return'';const m=s=>+s.slice(0,4)*12+ +s.slice(5,7),now=new Date(),n=m(ad)-m(pk),g=Math.min(n,now.getFullYear()*12+now.getMonth()+1-m(pk));if(n<1)return'';
   return'<div class="hz-dd'+(ls('hdd')==='1'?' on':'')+'">'+(D=>'<div class="dd-b"><b class="dd-d dd-tx" onclick="event.stopPropagation();htxT()">Aa</b><b class="dd-d dd-t'+(el.dataset.iqd?' dd-iq':'')+'" onclick="event.stopPropagation();hddT(this)">D-'+D+'</b></div>')((q=>Math.max(0,Math.round((new Date(+q.slice(0,4),+q.slice(5,7)-1,25)-now)/864e5)))(el.dataset.iqd||ad))+'<div class="dd-g" style="width:min(100%,'+(n*28)+'px)"><div class="dd-l"><span>새 논리</span><span>좌절</span></div><div class="dd-c">'+Array.from({{length:n}},(_,i)=>i<g?'<i class="dd-x"></i>':'<i style="background:hsl('+Math.round(120*i/Math.max(1,n-1))+',85%,55%)"></i>').join('')+'</div></div></div>';}}
-function haDot(sv,v){{const p=(sv?.dataset.py||'').split(',').map(Number),d=sv?.querySelector('.mk-d');if(p.length<4||!d)return;  // 곡선 위 노란 점을 지금 가격 높이로
+function dotCol(v,ap,hi){{if(!(ap>0&&v>0&&hi>ap))return'#ffb300';const t=Math.max(0,Math.min(1,Math.log(v/ap)/Math.log(hi/ap)));return'hsl('+Math.round(42+92*Math.max(0,1-t/.35)-42*Math.max(0,(t-.65)/.35))+',100%,50%)';}}  // 좌절 쪽 초록 · 가운데 노랑 · 고점 쪽 빨강 (파이썬 dot_color 와 같은 식)
+function haDot(sv,v,c){{const p=(sv?.dataset.py||'').split(',').map(Number),d=sv?.querySelector('.mk-d');if(p.length<4||!d)return;  // 곡선 위 노란 점을 지금 가격 높이로
+  if(!c.dataset.iqd)d.style.fill=dotCol(v,+c.dataset.ap,p[2]);
   const y=(p[1]+(v-p[0])/((p[2]-p[0])||1)*(p[3]-p[1])).toFixed(1),dy=y-d.getAttribute('cy');if(!dy)return;d.setAttribute('cy',y);
   const t=sv.querySelector('.mk-np');if(t)t.setAttribute('y',(+t.getAttribute('y')+dy).toFixed(1));
   const a=sv.querySelector('.mk-p'),s=a?.getAttribute('d');if(s)a.setAttribute('d',s.slice(0,s.lastIndexOf(',')+1)+y);}}
@@ -2216,7 +2226,7 @@ function hzLive(){{const d=document.querySelector('.hz-b');if(!d||!haLastQ)retur
   const p=d.querySelector('.hz-p'),s=v[0]>=100?Math.round(v[0]).toLocaleString():v[0].toFixed(2);if(p&&p.textContent!==s)p.textContent=s;
   const t=npV(d.querySelector('.hz-c .mk-np')),n=npV(c.querySelector('.mk-np'))?.textContent;if(t&&n&&t.textContent!==n)t.textContent=n;
   const zl=d.querySelector('.hz-c .np-lo'),cl=c.querySelector('.np-lo');if(zl&&cl&&zl.textContent!==cl.textContent)zl.textContent=cl.textContent;
-  const sv=d.querySelector('.hz-c svg[data-py]');if(sv){{haDot(sv,v[0]);placeNps([d.querySelector('.hz-c')]);}}}}
+  const sv=d.querySelector('.hz-c svg[data-py]');if(sv){{haDot(sv,v[0],c);placeNps([d.querySelector('.hz-c')]);}}}}
 var upAt=0;  // 업비트 직접 조회가 1분 넘게 실패하면 서버 실시간 값으로 대신
 const UP=[...document.querySelectorAll('.tile[data-sym^="upbit:"]')].map(e=>e.dataset.sym.slice(6));
 async function pollUpbit(){{if(document.visibilityState==='hidden'||!UP.length)return false;try{{const r=await fetch('https://api.upbit.com/v1/ticker?markets='+UP.join(','),{{cache:'no-store'}});if(!r.ok)return false;
@@ -2594,6 +2604,7 @@ def self_test() -> None:
     assert "<svg" in chart_svg(d) and "class=\"tgt\"" not in chart_svg(d)
     assert chart_svg(d | {"target": [1, 20]}).count('class="tgt"') == 2   # 목표 여러 개
     assert "class=\"tgt\"" in chart_svg(d | {"target": 1})   # 멀리 있는 목표가도 항상 표시
+    assert [dot_color(v, 1, 100) for v in (1, 10, 100)] == ["hsl(134,100%,50%)", "hsl(42,100%,50%)", "hsl(0,100%,50%)"] and dot_color(5, 0, 9) == "#ffb300"  # 지금 점: 좌절 초록 · 가운데 노랑 · 고점 빨강
     # 조정치 엔진 v3: 좌절은 찍은 최저보다 위일 수 없고, 범위는 순서대로, 주가 2% 움직임에 5% 넘게 안 튐
     st = dict(x1=1.2, x2=.6, w=20, f=.5, lo_prev=.55, wl_prev=18, cl=.60)
     r, r2 = adj_estimate(**st), adj_estimate(**{**st, "cl": .612})
